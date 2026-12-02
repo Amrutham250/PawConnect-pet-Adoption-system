@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Veterinarian Appointments | PawConnect{% endblock %}
+
+{% block content %}
+<div class="veterinarian-appointments-page">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <div class="alert alert-{{ 'success' if category == 'success' else 'warning' if category == 'warning' else 'danger' }}" role="status">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <header class="adopter-module-heading">
+    <div>
+      <p class="adopter-hub-eyebrow">VETERINARIAN HUB</p>
+      <h1>Appointments</h1>
+      <p>Review and manage your veterinary appointments.</p>
+    </div>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <div class="alert alert-{{ 'success' if category == 'success' else 'warning' if category == 'warning' else 'danger' }}" role="status">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  {% if not upcoming_appointments and not past_appointments %}
+  <p class="appointment-empty">No appointments are assigned to you yet.</p>
+  {% endif %}
+
+  {% macro appointment_table(records) %}
+  <div class="table-responsive appointment-table-wrap">
+    <table class="table align-middle appointment-table mb-0">
+      <thead>
+        <tr>
+          <th scope="col">Pet</th>
+          <th scope="col">Adopter</th>
+          <th scope="col">Date and time</th>
+          <th scope="col">Reason</th>
+          <th scope="col">Status</th>
+          <th scope="col">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for appointment in records %}
+        <tr>
+          <td><strong>{{ appointment.pet_name }}</strong><span class="appointment-pet-type">{{ appointment.pet_type|capitalize }}</span></td>
+          <td>{{ appointment.adopter_name }}</td>
+          <td>{{ appointment.appointment_date }}<span class="appointment-pet-type">{{ appointment.appointment_time }}</span></td>
+          <td>
+            {% if appointment.service_type %}<strong class="d-block">{{ appointment.service_type }}</strong>{% endif %}
+            {% if appointment.consultation_mode %}<span class="d-block">{{ appointment.consultation_mode }}</span>{% endif %}
+            {{ appointment.reason }}
+          </td>
+          <td><span class="appointment-status appointment-status--{{ appointment.status|lower }}">{{ appointment.status }}</span></td>
+          <td class="veterinarian-appointment-actions">
+            <a class="btn btn-outline-primary btn-sm" href="{{ url_for('auth.veterinarian_appointment_detail', appointment_id=appointment.id) }}">View Details</a>
+            {% if appointment.status == 'Scheduled' and appointment in past_appointments %}
+            <form method="post" action="{{ url_for('auth.complete_veterinarian_appointment', appointment_id=appointment.id) }}" onsubmit="return confirm('Mark this appointment as completed?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+              <button type="submit" class="btn btn-outline-success btn-sm">Mark Completed</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endmacro %}
+
+  <section class="appointment-section" aria-labelledby="upcoming-vet-appointments-heading">
+    <div class="appointment-section-heading">
+      <h2 id="upcoming-vet-appointments-heading">Upcoming</h2>
+      <span>{{ upcoming_appointments|length }}</span>
+    </div>
+    {% if upcoming_appointments %}
+    {{ appointment_table(upcoming_appointments) }}
+    {% else %}
+    <p class="appointment-empty">No upcoming appointments.</p>
+    {% endif %}
+  </section>
+
+  {% if past_appointments %}
+  <section class="appointment-section" aria-labelledby="past-vet-appointments-heading">
+    <div class="appointment-section-heading">
+      <h2 id="past-vet-appointments-heading">Past</h2>
+      <span>{{ past_appointments|length }}</span>
+    </div>
+    {{ appointment_table(past_appointments) }}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,317 @@
+{% extends "base.html" %}
+
+{% block title %}Appointments | PawConnect{% endblock %}
+
+{% block content %}
+<div class="adopter-module-page">
+  <header class="adopter-module-heading">
+    <div>
+      <p class="adopter-hub-eyebrow">MY PET HUB</p>
+      <h1>Appointments</h1>
+      <p>Schedule and manage veterinary appointments for your pets.</p>
+    </div>
+    {% if not booking_open %}
+    <a href="{{ url_for('auth.appointments', book=1) }}" class="btn btn-primary">Book Appointment</a>
+    {% endif %}
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <div class="alert alert-{{ 'success' if category == 'success' else 'warning' if category == 'warning' else 'danger' }}" role="status">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  {% if errors %}
+  <div class="alert alert-danger" role="alert">
+    {% for error in errors %}<p class="mb-1">{{ error }}</p>{% endfor %}
+  </div>
+  {% endif %}
+
+  {% if booking_open %}
+  <form method="post" action="{{ url_for('auth.appointments') }}" class="appointment-booking-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+    <h2>Book Appointment</h2>
+    {% if not pets %}
+    <p class="text-muted">Appointments can be booked for pets with a completed adoption.</p>
+    {% endif %}
+    <div class="appointment-form-grid">
+      <div>
+        <label class="form-label" for="appointment-pet">Pet</label>
+        <select class="form-select" id="appointment-pet" name="pet_id" required>
+          <option value="">Select a pet</option>
+          {% for pet in pets %}
+          <option value="{{ pet.id }}" data-pet-type="{{ pet.pet_type }}" {% if values.pet_id|string == pet.id|string %}selected{% endif %}>{{ pet.name }} · {{ pet.pet_type|capitalize }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="form-label" for="appointment-veterinarian">Veterinarian</label>
+        <select class="form-select" id="appointment-veterinarian" name="veterinarian_id" required>
+          <option value="">Select a veterinarian</option>
+          {% for veterinarian in veterinarians %}
+          <option value="{{ veterinarian.id }}" data-name="{{ veterinarian.name }}" data-registered="{{ 'true' if veterinarian.requires_service else 'false' }}" data-animals='{{ veterinarian.animals|tojson }}' data-services='{{ veterinarian.services|tojson }}' data-modes='{{ veterinarian.consultation_modes|tojson }}' data-days='{{ veterinarian.working_days|tojson }}' data-start="{{ veterinarian.availability_start }}" data-end="{{ veterinarian.availability_end }}" {% if values.veterinarian_id|string == veterinarian.id|string %}selected{% endif %}>{{ veterinarian.display_name }}</option>
+          {% endfor %}
+        </select>
+        <div class="form-text" aria-live="polite">
+          <p id="appointment-veterinarian-schedule" class="mb-1"></p>
+          <p id="appointment-veterinarian-availability" class="mb-0" role="status"></p>
+        </div>
+        {% if not veterinarians %}
+        {% if selected_pet %}<div class="form-text">No verified veterinarian matches this pet type and appointment availability. Veterinarians must select supported animals in My Profile to be offered.</div>
+        {% else %}<div class="form-text">No registered veterinarians are available yet.</div>{% endif %}
+        {% endif %}
+      </div>
+      {% if service_options %}
+      <div>
+        <label class="form-label" for="appointment-service">Service requested <span class="text-muted">(required for verified veterinarian registrations)</span></label>
+        <select class="form-select" id="appointment-service" name="service_type">
+          <option value="">Select service</option>
+          {% for service in service_options %}
+          <option value="{{ service.value }}" {% if values.service_type == service.value %}selected{% endif %}>{{ service.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      {% if consultation_modes %}
+      <div>
+        <label class="form-label" for="appointment-mode">Consultation mode <span class="text-muted">(required for verified veterinarian registrations)</span></label>
+        <select class="form-select" id="appointment-mode" name="consultation_mode">
+          <option value="">Any available mode</option>
+          {% for mode in consultation_modes %}
+          <option value="{{ mode }}" {% if values.consultation_mode == mode %}selected{% endif %}>{{ mode }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      <div>
+        <label class="form-label" for="appointment-date">Date</label>
+        <input class="form-control" id="appointment-date" name="appointment_date" type="date" min="{{ minimum_date }}" value="{{ values.appointment_date }}" required />
+      </div>
+      <div>
+        <label class="form-label" for="appointment-time">Time</label>
+        <select class="form-select" id="appointment-time" name="appointment_time" required disabled
+          data-availability-url="{{ url_for('auth.appointment_availability') }}" data-selected-time="{{ values.appointment_time }}">
+          <option value="">Select a veterinarian and date first</option>
+        </select>
+      </div>
+      <div class="appointment-form-grid__wide">
+        <label class="form-label" for="appointment-reason">Reason for visit</label>
+        <input class="form-control" id="appointment-reason" name="reason" maxlength="500" value="{{ values.reason }}" required />
+      </div>
+      <div class="appointment-form-grid__wide">
+        <label class="form-label" for="appointment-notes">Additional notes <span class="text-muted">(optional)</span></label>
+        <textarea class="form-control" id="appointment-notes" name="notes" rows="3" maxlength="2000">{{ values.notes }}</textarea>
+      </div>
+    </div>
+    <div class="appointment-form-actions">
+      <a href="{{ url_for('auth.appointments') }}" class="btn btn-outline-secondary">Cancel</a>
+      <button type="submit" class="btn btn-primary">Confirm Appointment</button>
+    </div>
+  </form>
+  <script>
+  (() => {
+    const petSelect = document.getElementById('appointment-pet');
+    const veterinarianSelect = document.getElementById('appointment-veterinarian');
+    const serviceSelect = document.getElementById('appointment-service');
+    const modeSelect = document.getElementById('appointment-mode');
+    const dateInput = document.getElementById('appointment-date');
+    const timeInput = document.getElementById('appointment-time');
+    const availabilityMessage = document.getElementById('appointment-veterinarian-availability');
+    const scheduleMessage = document.getElementById('appointment-veterinarian-schedule');
+    if (!veterinarianSelect) return;
+    let availabilityRequest = 0;
+
+    const selectedData = () => {
+      const option = veterinarianSelect.selectedOptions[0];
+      if (!option || !option.value) return null;
+      if (option.dataset.registered !== 'true' && (!option.dataset.start || !option.dataset.end)) return null;
+      return {
+        requiresService: option.dataset.registered === 'true',
+        animals: JSON.parse(option.dataset.animals || '[]'),
+        services: JSON.parse(option.dataset.services || '[]'),
+        modes: JSON.parse(option.dataset.modes || '[]'),
+        days: JSON.parse(option.dataset.days || '[]'),
+        start: option.dataset.start,
+        end: option.dataset.end
+      };
+    };
+
+    const formatTime = (value) => {
+      if (!value) return '';
+      const [hours, minutes] = value.split(':').map(Number);
+      return new Intl.DateTimeFormat('en-US', {
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true
+      }).format(new Date(2000, 0, 1, hours, minutes));
+    };
+
+    const updateSelectionOptions = () => {
+      const data = selectedData();
+      if (serviceSelect) {
+        serviceSelect.disabled = !data?.requiresService;
+        serviceSelect.required = Boolean(data?.requiresService);
+        [...serviceSelect.options].forEach((option) => {
+          option.hidden = Boolean(option.value && data && !data.services.includes(option.value));
+        });
+        if (data && serviceSelect.value && !data.services.includes(serviceSelect.value)) serviceSelect.value = '';
+        if (!data) serviceSelect.value = '';
+      }
+      if (modeSelect) {
+        modeSelect.disabled = !data?.requiresService;
+        modeSelect.required = Boolean(data?.requiresService);
+        [...modeSelect.options].forEach((option) => {
+          option.hidden = Boolean(option.value && data && !data.modes.includes(option.value));
+        });
+        if (data && modeSelect.value && !data.modes.includes(modeSelect.value)) modeSelect.value = '';
+        if (!data) modeSelect.value = '';
+      }
+    };
+
+    const updateSchedule = () => {
+      const option = veterinarianSelect.selectedOptions[0];
+      if (!option?.value) {
+        scheduleMessage.textContent = '';
+        return;
+      }
+      if (option.dataset.registered !== 'true' || !option.dataset.start || !option.dataset.end) {
+        scheduleMessage.textContent = 'This veterinarian has not configured working hours. Please choose another veterinarian or contact the clinic.';
+        return;
+      }
+      const days = JSON.parse(option.dataset.days || '[]');
+      const day = dateInput.value
+        ? new Intl.DateTimeFormat('en-US', { weekday: 'long' }).format(new Date(`${dateInput.value}T12:00:00`))
+        : '';
+      const vetName = option.dataset.name || option.textContent.split(' · ')[0];
+      const hours = `${formatTime(option.dataset.start)} – ${formatTime(option.dataset.end)}`;
+      const daySummary = day ? (days.includes(day) ? `${day}: ` : `${day} (not a working day): `) : `${days.join(', ')}: `;
+      scheduleMessage.textContent = `${vetName} — Available Hours: ${daySummary}${hours}`;
+    };
+
+    const loadAvailableSlots = async () => {
+      const requestId = ++availabilityRequest;
+      const previousTime = timeInput.value || timeInput.dataset.selectedTime;
+      const veterinarianId = veterinarianSelect.value;
+      const petId = petSelect.value;
+      const date = dateInput.value;
+      const option = veterinarianSelect.selectedOptions[0];
+      updateSchedule();
+      timeInput.replaceChildren(new Option(
+        veterinarianId && date ? 'Loading available times…' : 'Select a veterinarian and date first',
+        ''
+      ));
+      timeInput.disabled = true;
+      availabilityMessage.textContent = '';
+      if (!veterinarianId || !petId || !date) return;
+
+      const query = new URLSearchParams({
+        pet_id: petId,
+        veterinarian_id: veterinarianId,
+        date
+      });
+      if (serviceSelect?.value) query.set('service_type', serviceSelect.value);
+      if (modeSelect?.value) query.set('consultation_mode', modeSelect.value);
+
+      try {
+        const response = await fetch(`${timeInput.dataset.availabilityUrl}?${query.toString()}`, {
+          headers: { Accept: 'application/json' }
+        });
+        const result = await response.json();
+        if (requestId !== availabilityRequest) return;
+
+        timeInput.replaceChildren(new Option('Select an available time', ''));
+        const validTimes = new Set((result.slots || []).map((slot) => slot.value));
+        for (const slot of result.slots || []) {
+          timeInput.add(new Option(slot.label, slot.value));
+        }
+        timeInput.disabled = validTimes.size === 0;
+        if (validTimes.has(previousTime)) timeInput.value = previousTime;
+        timeInput.dataset.selectedTime = '';
+        availabilityMessage.textContent = result.message || (
+          validTimes.size ? '' : 'No available appointment slots for this date. Please choose another date or veterinarian.'
+        );
+      } catch {
+        if (requestId !== availabilityRequest) return;
+        timeInput.replaceChildren(new Option('No available times', ''));
+        availabilityMessage.textContent = 'Available times could not be loaded. Please try again.';
+      }
+    };
+
+    const updateSelection = () => {
+      updateSelectionOptions();
+      loadAvailableSlots();
+    };
+
+    [petSelect, veterinarianSelect, serviceSelect, modeSelect, dateInput]
+      .forEach((element) => element?.addEventListener('change', updateSelection));
+    updateSelection();
+  })();
+  </script>
+  {% endif %}
+
+  {% macro appointment_table(records, allow_cancel=false) %}
+  <div class="table-responsive appointment-table-wrap">
+    <table class="table align-middle appointment-table mb-0">
+      <thead>
+        <tr>
+          <th scope="col">Pet</th>
+          <th scope="col">Veterinarian</th>
+          <th scope="col">Date</th>
+          <th scope="col">Time</th>
+          <th scope="col">Reason</th>
+          <th scope="col">Status</th>
+          <th scope="col">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for appointment in records %}
+        <tr>
+          <td><strong>{{ appointment.pet_name }}</strong><span class="appointment-pet-type">{{ appointment.pet_type|capitalize }}</span></td>
+          <td>{{ appointment.veterinarian_name }}</td>
+          <td>{{ appointment.appointment_date }}</td>
+          <td>{{ appointment.appointment_time }}</td>
+          <td>
+            {% if appointment.service_type %}<strong class="d-block">{{ appointment.service_type }}</strong>{% endif %}
+            {% if appointment.consultation_mode %}<span class="d-block">{{ appointment.consultation_mode }}</span>{% endif %}
+            {{ appointment.reason }}
+            {% if appointment.notes %}<details class="appointment-notes"><summary>Details</summary><p>{{ appointment.notes }}</p></details>{% endif %}
+          </td>
+          <td><span class="appointment-status appointment-status--{{ appointment.status|lower }}">{{ appointment.status }}</span></td>
+          <td>
+            {% if allow_cancel and appointment.status == 'Scheduled' %}
+            <form method="post" action="{{ url_for('auth.cancel_appointment', appointment_id=appointment.id) }}" onsubmit="return confirm('Cancel this upcoming appointment?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+              <button type="submit" class="btn btn-outline-secondary btn-sm">Cancel</button>
+            </form>
+            {% else %}<span class="text-muted">—</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endmacro %}
+
+  <section class="appointment-section" aria-labelledby="upcoming-appointments-heading">
+    <div class="appointment-section-heading">
+      <h2 id="upcoming-appointments-heading">Upcoming appointments</h2>
+      <span>{{ upcoming_appointments|length }}</span>
+    </div>
+    {% if upcoming_appointments %}
+    {{ appointment_table(upcoming_appointments, true) }}
+    {% else %}
+    <p class="appointment-empty">No upcoming appointments.</p>
+    {% endif %}
+  </section>
+
+  {% if past_appointments %}
+  <section class="appointment-section" aria-labelledby="past-appointments-heading">
+    <div class="appointment-section-heading">
+      <h2 id="past-appointments-heading">Past appointments</h2>
+      <span>{{ past_appointments|length }}</span>
+    </div>
+    {{ appointment_table(past_appointments) }}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

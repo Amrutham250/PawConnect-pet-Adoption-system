@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f5e9">
+  <title>PawConnect | Home</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
+</head>
+<body class="home-page">
+  <header class="site-header" id="top">
+    <div class="nav-shell">
+      <a class="brand" href="#top" aria-label="PawConnect home">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="" width="42" height="42">
+        <span>PawConnect</span>
+      </a>
+
+      <nav class="primary-navigation" aria-label="Main navigation">
+        <details class="navigation-menu">
+          <summary aria-label="Toggle navigation">
+            <span class="menu-icon" aria-hidden="true"><span></span></span>
+            <span class="menu-label">Menu</span>
+          </summary>
+          <ul class="navigation-links">
+            <li><a href="#top" aria-current="page">Home</a></li>
+            <li><a href="#about">About Us</a></li>
+            <li><a href="{{ url_for('auth.find_pet') }}">Find a Pet</a></li>
+            <li><a href="#services">Our Services</a></li>
+            <li><a href="#how-it-works">How It Works</a></li>
+            <li><a href="#contact">Contact</a></li>
+          </ul>
+        </details>
+      </nav>
+
+      <div class="account-actions">
+        <a class="login-link" href="{{ url_for('auth.login') }}">Login</a>
+        <a class="get-started" href="{{ url_for('auth.login') }}">Get Started</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="home-intro" aria-labelledby="home-title">
+      <div class="intro-copy">
+        <p class="intro-eyebrow"><span aria-hidden="true">&#10022;</span> A brighter beginning for every companion</p>
+        <h1 id="home-title">Good things happen when paws find their people.</h1>
+        <p class="intro-description">Meet your new best friend and find thoughtful support for every step of the journey.</p>
+        <a class="intro-link" href="{{ url_for('auth.find_pet') }}">Meet the companions <span aria-hidden="true">&rarr;</span></a>
+      </div>
+      <figure class="intro-art">
+        <img src="{{ url_for('static', filename='images/login-background.png') }}" alt="A friendly dog and cat together in a pastel garden">
+      </figure>
+    </section>
+
+    <section class="about-section" id="about" aria-labelledby="about-title">
+      <div class="about-inner">
+        <header class="about-heading">
+          <p class="about-eyebrow">Care, connected</p>
+          <h2 id="about-title">More Than Adoption. A Lifetime of Care.</h2>
+          <p class="about-description">
+            PawConnect brings pet adopters, shelters, and veterinarians together through one convenient platform. From discovering a companion to organizing essential pet care, our goal is to make every step more accessible and organized.
+          </p>
+        </header>
+
+        <div class="about-cards">
+          <article class="about-card">
+            <span class="about-icon" aria-hidden="true">&#9825;</span>
+            <h3>For Pet Adopters</h3>
+            <p>Discover pets, manage adoption requests, and organize your pet's care.</p>
+          </article>
+          <article class="about-card">
+            <span class="about-icon" aria-hidden="true">&#8962;</span>
+            <h3>For Pet Shelters</h3>
+            <p>Manage pet listings, review adoption requests, and organize adoption activities.</p>
+          </article>
+          <article class="about-card">
+            <span class="about-icon" aria-hidden="true">&#10010;</span>
+            <h3>For Veterinarians</h3>
+            <p>Manage appointments and maintain pet medical and vaccination records.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="discover-section" aria-labelledby="discover-title">
+      <div class="discover-inner">
+        <header class="discover-heading">
+          <p class="discover-eyebrow">Find your kind of companion</p>
+          <h2 id="discover-title">Meet Your Future Best Friend</h2>
+          <p>Every companion has a story. Find the kind of pet that fits your heart and lifestyle.</p>
+        </header>
+
+        <div class="pet-category-grid">
+          <article class="pet-category-card">
+            <div class="pet-category-art">
+              <img src="{{ url_for('static', filename='images/dog.svg') }}" alt="Illustrated dog" width="120" height="120" loading="lazy">
+            </div>
+            <div class="pet-category-content">
+              <h3>Dogs</h3>
+              <p>Loyal friends with endless love.</p>
+              <a class="pet-category-link" href="{{ url_for('auth.login') }}">Explore Pets <span aria-hidden="true">&rarr;</span></a>
+            </div>
+          </article>
+
+          <article class="pet-category-card">
+            <div class="pet-category-art">
+              <img src="{{ url_for('static', filename='images/cat.svg') }}" alt="Illustrated cat" width="120" height="120" loading="lazy">
+            </div>
+            <div class="pet-category-content">
+              <h3>Cats</h3>
+              <p>Independent spirits and loving companions.</p>
+              <a class="pet-category-link" href="{{ url_for('auth.login') }}">Explore Pets <span aria-hidden="true">&rarr;</span></a>
+            </div>
+          </article>
+
+          <article class="pet-category-card">
+            <div class="pet-category-art">
+              <img src="{{ url_for('static', filename='images/fish.svg') }}" alt="Illustrated fish" width="120" height="120" loading="lazy">
+            </div>
+            <div class="pet-category-content">
+              <h3>Fish</h3>
+              <p>Bring calm and colour to your world.</p>
+              <a class="pet-category-link" href="{{ url_for('auth.login') }}">Explore Pets <span aria-hidden="true">&rarr;</span></a>
+            </div>
+          </article>
+
+          <article class="pet-category-card">
+            <div class="pet-category-art">
+              <img src="{{ url_for('static', filename='images/turtle.svg') }}" alt="Illustrated turtle" width="120" height="120" loading="lazy">
+            </div>
+            <div class="pet-category-content">
+              <h3>Turtles</h3>
+              <p>Discover a unique and fascinating companion.</p>
+              <a class="pet-category-link" href="{{ url_for('auth.login') }}">Explore Pets <span aria-hidden="true">&rarr;</span></a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="journey-section" id="how-it-works" aria-labelledby="journey-title">
+      <div class="journey-inner">
+        <header class="journey-heading">
+          <p class="journey-eyebrow">A clear path forward</p>
+          <h2 id="journey-title">Your Adoption Journey, Made Simpler</h2>
+          <p>Three simple steps towards a new companion and a lifetime of care.</p>
+        </header>
+
+        <div class="journey-steps">
+          <article class="journey-card">
+            <div class="journey-card-top">
+              <span class="journey-number">01</span>
+              <span class="journey-icon" aria-hidden="true">&#128062;</span>
+            </div>
+            <h3>Discover</h3>
+            <p>Explore pets listed by registered shelters and find a companion that suits your lifestyle.</p>
+          </article>
+
+          <article class="journey-card">
+            <div class="journey-card-top">
+              <span class="journey-number">02</span>
+              <span class="journey-icon" aria-hidden="true">&#9825;</span>
+            </div>
+            <h3>Connect</h3>
+            <p>Register or log in and submit an adoption request through PawConnect.</p>
+          </article>
+
+          <article class="journey-card">
+            <div class="journey-card-top">
+              <span class="journey-number">03</span>
+              <span class="journey-icon journey-icon-care" aria-hidden="true">&#10084;<span>&#128062;</span></span>
+            </div>
+            <h3>Care</h3>
+            <p>Organize your pet's information, appointments, and healthcare records.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="why-section" aria-labelledby="why-title">
+      <div class="why-inner">
+        <header class="why-heading">
+          <p class="why-eyebrow">Why PawConnect?</p>
+          <h2 id="why-title">A Better Way to Care for Every Paw</h2>
+          <p>Making pet adoption and everyday care more organized and accessible.</p>
+        </header>
+
+        <div class="why-grid">
+          <article class="why-card">
+            <span class="why-icon" aria-hidden="true">&#9638;</span>
+            <h3>Everything in One Place</h3>
+            <p>Access pet adoption and care features through one convenient platform.</p>
+          </article>
+
+          <article class="why-card">
+            <span class="why-icon" aria-hidden="true">&#8962;</span>
+            <h3>Organized Adoption</h3>
+            <p>Help adopters and shelters manage adoption requests and pet information.</p>
+          </article>
+
+          <article class="why-card">
+            <span class="why-icon" aria-hidden="true">&#10010;</span>
+            <h3>Care Beyond Adoption</h3>
+            <p>Organize pet health information, appointments, and care activities.</p>
+          </article>
+
+          <article class="why-card">
+            <span class="why-icon" aria-hidden="true">&#9829;</span>
+            <h3>Connected Community</h3>
+            <p>Bring adopters, pet shelters, and veterinarians together.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="final-cta-section" aria-labelledby="final-cta-title">
+      <div class="final-cta-inner">
+        <div class="final-cta-copy">
+          <p class="final-cta-eyebrow">A new beginning starts here</p>
+          <h2 id="final-cta-title">Your Next Chapter Could Begin with a Paw.</h2>
+          <p>Discover a companion, connect with shelters, and take the first step towards responsible pet adoption.</p>
+          <div class="final-cta-actions">
+            <a class="final-cta-primary" href="{{ url_for('auth.login') }}">Get Started</a>
+            <a class="final-cta-secondary" href="{{ url_for('auth.login') }}">Login</a>
+          </div>
+        </div>
+        <figure class="final-cta-art">
+          <img src="{{ url_for('static', filename='images/login-background.png') }}" alt="A friendly dog and cat together in a pastel garden" loading="lazy">
+        </figure>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

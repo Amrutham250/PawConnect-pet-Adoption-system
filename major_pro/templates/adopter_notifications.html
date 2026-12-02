@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}Notifications | PawConnect{% endblock %}
+
+{% block content %}
+<div class="adopter-module-page">
+  <header class="adopter-module-heading adopter-notifications-heading">
+    <div>
+      <p class="adopter-hub-eyebrow">MY PET HUB</p>
+      <h1>Notifications</h1>
+      <p>Stay updated on your adoption requests and pet-care activities.</p>
+    </div>
+    {% if unread_count %}
+    <form method="post" action="{{ url_for('auth.mark_all_adopter_notifications_read') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+      <button type="submit" class="btn btn-outline-primary btn-sm">Mark All as Read</button>
+    </form>
+    {% endif %}
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <div class="alert alert-{{ 'success' if category == 'success' else 'warning' if category == 'warning' else 'danger' }}" role="status">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  {% if notifications %}
+  <ul class="adopter-notification-list" aria-label="Adopter notifications">
+    {% for item in notifications %}
+    <li class="adopter-notification{% if not item.is_read %} is-unread{% endif %}">
+      <span class="adopter-notification__marker" aria-hidden="true"></span>
+      <div class="adopter-notification__content">
+        <div class="adopter-notification__heading">
+          <h2>{{ item.title }}</h2>
+          {% if item.is_read %}
+          <span class="adopter-notification__state">Read</span>
+          {% else %}
+          <span class="adopter-notification__state adopter-notification__state--unread">Unread</span>
+          {% endif %}
+        </div>
+        <p>{{ item.message }}</p>
+        <time class="adopter-notification__date" datetime="{{ item.created_at.replace(' ', 'T') }}Z">{{ item.created_at }} UTC</time>
+        <div class="adopter-notification__actions">
+          {% if item.action_url %}<a href="{{ item.action_url }}" class="btn btn-outline-primary btn-sm">{{ item.action_label }}</a>{% endif %}
+          {% if not item.is_read %}
+          <form method="post" action="{{ url_for('auth.mark_adopter_notification_read', notification_id=item.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+            <button type="submit" class="btn btn-outline-secondary btn-sm">Mark as Read</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="adopter-notifications-empty">You're all caught up! No notifications yet.</div>
+  {% endif %}
+</div>
+{% endblock %}

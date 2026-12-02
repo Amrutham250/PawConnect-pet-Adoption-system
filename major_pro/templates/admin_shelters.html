@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="admin-dashboard admin-list-page">
+  <aside class="admin-dashboard__sidebar" aria-label="Admin navigation">
+    <div class="admin-sidebar-group">
+      <h2 class="admin-sidebar-heading">Users</h2>
+      <nav class="admin-sidebar-links" aria-label="User pages">
+        <a href="{{ url_for('auth.admin_adopters') }}" class="admin-sidebar-link"><span aria-hidden="true">&#9673;</span>Adopter</a>
+        <a href="{{ url_for('auth.admin_shelters') }}" class="admin-sidebar-link is-active"><span aria-hidden="true">&#8962;</span>Shelter</a>
+        <a href="{{ url_for('auth.admin_veterinarians') }}" class="admin-sidebar-link"><span aria-hidden="true">&#10010;</span>Veterinarian</a>
+      </nav>
+    </div>
+
+    <div class="admin-sidebar-group">
+      <h2 class="admin-sidebar-heading">Analytics</h2>
+      <nav class="admin-sidebar-links" aria-label="Analytics pages">
+        <a href="{{ url_for('auth.admin_analytics_users', status='active') }}" class="admin-sidebar-link"><span aria-hidden="true">&#9675;</span>Users</a>
+      </nav>
+    </div>
+  </aside>
+
+  <main class="admin-dashboard__main admin-adopters-main">
+    <h1>List of Shelters</h1>
+    <div class="adopter-list">
+      {% for shelter in shelters %}
+      <article class="adopter-card shelter-card">
+        <div class="adopter-card__heading">
+          <span class="adopter-card__icon" aria-hidden="true">&#8962;</span>
+          <h2>{{ shelter.name }}</h2>
+          <span class="adopter-status">{{ shelter.verification_status }}</span>
+        </div>
+
+        <div class="adopter-details">
+          <p><strong>Shelter type:</strong> {{ shelter.shelter_type }}</p>
+          <p><strong>Organization ID:</strong> {{ shelter.organization_id }}</p>
+          <p><strong>Pets housed:</strong> {{ shelter.pets_housed }}</p>
+          <p><strong>Pet types:</strong> {{ shelter.pet_types }}</p>
+          <p><strong>Contact Person:</strong> {{ shelter.contact_person }}</p>
+          <p><strong>Address:</strong> {{ shelter.address }}</p>
+          <p><strong>Location:</strong> {{ shelter.location }} {{ shelter.pin_code }}</p>
+          {% if shelter.location_link %}<p><strong>Map:</strong> <a href="{{ shelter.location_link }}" target="_blank" rel="noopener noreferrer">Open location</a></p>{% endif %}
+          <p><strong>Phone:</strong> {{ shelter.phone }}</p>
+          <p><strong>Email:</strong> {{ shelter.email }}</p>
+          <p><strong>Registration account:</strong> {{ shelter.account_email_mobile }}</p>
+          <p><strong>Pet counts:</strong> Dogs {{ shelter.pet_counts.get('dogs', 'Not provided') }}, Cats {{ shelter.pet_counts.get('cats', 'Not provided') }}, Fish {{ shelter.pet_counts.get('fish', 'Not provided') }}, Turtle {{ shelter.pet_counts.get('turtle', 'Not provided') }}</p>
+          <p><strong>Accuracy agreement:</strong> {{ 'Agreed' if shelter.agreement_accuracy else 'Not recorded' }}</p>
+          <p><strong>Guidelines agreement:</strong> {{ 'Agreed' if shelter.agreement_guidelines else 'Not recorded' }}</p>
+          <p><strong>Registration certificate:</strong> {% if shelter.registration_certificate %}<a href="{{ shelter.registration_certificate }}" target="_blank" rel="noopener noreferrer">View document</a>{% else %}Not provided{% endif %}</p>
+          <p><strong>Representative ID proof:</strong> {% if shelter.representative_id %}<a href="{{ shelter.representative_id }}" target="_blank" rel="noopener noreferrer">View document</a>{% else %}Not provided{% endif %}</p>
+          <p><strong>Address proof:</strong> {% if shelter.address_proof %}<a href="{{ shelter.address_proof }}" target="_blank" rel="noopener noreferrer">View document</a>{% else %}Not provided{% endif %}</p>
+          <p><strong>Shelter photograph:</strong> {% if shelter.shelter_photograph %}<a href="{{ shelter.shelter_photograph }}" target="_blank" rel="noopener noreferrer">View photograph</a>{% else %}Not provided{% endif %}</p>
+          {% if shelter.reviewed_at %}<p><strong>Reviewed at:</strong> {{ shelter.reviewed_at }}</p>{% endif %}
+          {% if shelter.reviewed_by %}<p><strong>Reviewed by:</strong> {{ shelter.reviewed_by }}</p>{% endif %}
+          {% if shelter.rejection_reason %}<p><strong>Rejection reason:</strong> {{ shelter.rejection_reason }}</p>{% endif %}
+        </div>
+        {% if shelter.review_available %}
+        <div class="d-flex flex-wrap gap-2 mt-3">
+          <form method="post" action="{{ url_for('auth.admin_shelters') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+            <input type="hidden" name="shelter_id" value="{{ shelter.id }}" />
+            <button type="submit" name="verification_status" value="Approved" class="btn btn-primary btn-sm">Approve</button>
+          </form>
+          <form method="post" action="{{ url_for('auth.admin_shelters') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+            <input type="hidden" name="shelter_id" value="{{ shelter.id }}" />
+            <label for="rejection-reason-{{ shelter.id }}">Rejection reason</label>
+            <textarea id="rejection-reason-{{ shelter.id }}" name="rejection_reason" required maxlength="1000"></textarea>
+            <button type="submit" name="verification_status" value="Rejected" class="btn btn-outline-danger btn-sm">Reject</button>
+          </form>
+        </div>
+        {% endif %}
+        <div class="mt-3">
+          <button type="button" class="btn btn-danger btn-sm" aria-haspopup="dialog" aria-controls="delete-shelter-{{ shelter.id }}" onclick="document.getElementById('delete-shelter-{{ shelter.id }}').showModal()">Delete</button>
+        </div>
+        <dialog id="delete-shelter-{{ shelter.id }}" aria-labelledby="delete-shelter-title-{{ shelter.id }}">
+          <h2 id="delete-shelter-title-{{ shelter.id }}">Permanently Delete Account?</h2>
+          <p>This will permanently delete this account and its associated data. The account cannot be recovered through the application, and the user will no longer be able to log in.</p>
+          <div class="d-flex flex-wrap gap-2">
+            <form method="dialog">
+              <button type="submit" class="btn btn-secondary">Cancel</button>
+            </form>
+            <form method="post" action="{{ url_for('auth.admin_delete_shelter', shelter_id=shelter.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+              <button type="submit" class="btn btn-danger">Yes, Permanently Delete</button>
+            </form>
+          </div>
+        </dialog>
+      </article>
+      {% else %}
+      <p class="adopter-empty">No registered shelters found.</p>
+      {% endfor %}
+    </div>
+  </main>
+</div>
+<script>
+  document.querySelectorAll("dialog").forEach((dialog) => {
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+  });
+</script>
+{% endblock %}

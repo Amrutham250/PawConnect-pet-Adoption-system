@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile | Veterinarian Hub{% endblock %}
+
+{% block content %}
+<div class="veterinarian-appointments-page">
+  <header class="adopter-module-heading shelter-profile-heading">
+    <div>
+      <p class="adopter-hub-eyebrow">VETERINARIAN HUB</p>
+      <h1>My Profile</h1>
+      <p>View and update your professional information.</p>
+    </div>
+    {% if not edit_mode %}
+    <a href="{{ url_for('auth.veterinarian_profile', edit=1) }}" class="btn btn-outline-primary">Edit Profile</a>
+    {% endif %}
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <div class="alert alert-{{ 'success' if category == 'success' else 'warning' if category == 'warning' else 'danger' }}" role="status">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  {% if errors %}
+  <div class="alert alert-danger" role="alert">
+    {% for error in errors %}<p class="mb-1">{{ error }}</p>{% endfor %}
+  </div>
+  {% endif %}
+
+  {% if edit_mode %}
+  <form method="post" class="shelter-profile-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+
+    <section class="shelter-profile-section" aria-labelledby="vet-personal-heading">
+      <h2 id="vet-personal-heading">Personal Information</h2>
+      <div class="shelter-profile-grid">
+        <div>
+          <label for="vet-name" class="form-label">Full name</label>
+          <input id="vet-name" name="name" class="form-control" maxlength="150" value="{{ form_values.name }}" required />
+        </div>
+        <div>
+          <label for="vet-gender" class="form-label">Gender</label>
+          <select id="vet-gender" name="gender" class="form-select" required>
+            <option value="">Select gender</option>
+            {% for gender in ('Male', 'Female', 'Other') %}
+            <option value="{{ gender }}" {% if form_values.gender == gender %}selected{% endif %}>{{ gender }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="vet-dob" class="form-label">Date of birth</label>
+          <input id="vet-dob" name="dob" type="date" max="{{ today }}" class="form-control" value="{{ form_values.dob }}" required />
+        </div>
+        <div>
+          <label for="vet-email" class="form-label">Email address</label>
+          <input id="vet-email" type="email" class="form-control" value="{{ account.email or '' }}" readonly />
+        </div>
+        <div>
+          <label for="vet-mobile" class="form-label">Mobile number</label>
+          <input id="vet-mobile" type="tel" class="form-control" value="{{ account.phone or '' }}" readonly />
+        </div>
+        {% if profile_photo %}
+        <div>
+          <span class="form-label d-block">Profile photo</span>
+          <img src="{{ profile_photo }}" class="adopter-profile-photo" alt="Profile photo for {{ account.name }}" />
+          {% if profile_photo_filename %}<a class="d-block mt-2" href="{{ profile_photo }}">View current photo: {{ profile_photo_filename }}</a>{% endif %}
+        </div>
+        {% endif %}
+      </div>
+      <p class="form-text mb-0 mt-2">Email and mobile are account identifiers and cannot be changed here.</p>
+    </section>
+
+    {% if has_professional_fields %}
+    <section class="shelter-profile-section" aria-labelledby="vet-professional-heading">
+      <h2 id="vet-professional-heading">Professional Information</h2>
+      {% if optional_professional %}
+      <dl class="shelter-profile-details mb-3">
+        {% for field in optional_professional %}
+          {% if field.label in ('Veterinary registration/license number', 'Issuing veterinary council/state') %}
+          <div><dt>{{ field.label }}</dt><dd>{{ field.value }}</dd></div>
+          {% endif %}
+        {% endfor %}
+      </dl>
+      {% endif %}
+      {% if registration_submitted %}
+      <div class="shelter-profile-grid">
+        <div>
+          <label for="vet-qualification" class="form-label">Veterinary qualification</label>
+          <select id="vet-qualification" name="qualification" class="form-select" {% if verification_status == 'Verified' %}disabled{% endif %} required>
+            {% for option in qualification_options %}<option value="{{ option }}" {% if form_values.qualification == option %}selected{% endif %}>{{ option }}</option>{% endfor %}
+          </select>
+        </div>
+        {% if form_values.qualification == 'Other' %}<div><label for="vet-qualification-other" class="form-label">Other qualification</label><input id="vet-qualification-other" name="qualification_other" class="form-control" maxlength="120" value="{{ form_values.qualification_other }}" {% if verification_status == 'Verified' %}readonly{% endif %} required /></div>{% endif %}
+        <div>
+          <label for="vet-specialization" class="form-label">Specialization</label>
+          <select id="vet-specialization" name="specialization" class="form-select" {% if verification_status == 'Verified' %}disabled{% endif %} required>
+            {% for option in specialization_options %}<option value="{{ option }}" {% if form_values.specialization == option %}selected{% endif %}>{{ option }}</option>{% endfor %}
+          </select>
+        </div>
+        {% if form_values.specialization == 'Other' %}<div><label for="vet-specialization-other" class="form-label">Other specialization</label><input id="vet-specialization-other" name="specialization_other" class="form-control" maxlength="120" value="{{ form_values.specialization_other }}" {% if verification_status == 'Verified' %}readonly{% endif %} required /></div>{% endif %}
+        <div>
+          <label for="vet-experience" class="form-label">Years of experience</label>
+          <input id="vet-experience" name="years_experience" type="number" min="0" max="80" class="form-control" value="{{ form_values.experience }}" required />
+        </div>
+        <div><label for="vet-graduation-year" class="form-label">Year of graduation</label><input id="vet-graduation-year" name="graduation_year" type="number" min="1900" max="{{ today[:4] }}" class="form-control" value="{{ form_values.graduation_year }}" {% if verification_status == 'Verified' %}readonly{% endif %} required /></div>
+        <div><label for="vet-designation" class="form-label">Professional designation</label><input id="vet-designation" name="professional_designation" class="form-control" maxlength="120" value="{{ form_values.professional_designation }}" {% if verification_status == 'Verified' %}readonly{% endif %} required /></div>
+      </div>
+      <div class="shelter-profile-grid mt-3">
+        <div><label class="form-label" for="vet-council-number">Veterinary council registration number</label><input id="vet-council-number" class="form-control" value="{{ registration.council_registration_number }}" readonly /></div>
+        <div><label class="form-label" for="vet-issuing-council">Issuing council/state</label><input id="vet-issuing-council" class="form-control" value="{{ registration.issuing_council }}" readonly /></div>
+      </div>
+      {% if certificate_url %}<p class="form-text mt-2"><a href="{{ certificate_url }}">View registration certificate{% if certificate_filename %}: {{ certificate_filename }}{% endif %}</a> <span>· Verified identifiers and documents cannot be changed here.</span></p>{% endif %}
+      {% else %}
+      <div class="shelter-profile-grid">
+        {% if specialization_key %}<div><label for="vet-specialization" class="form-label">Specialization</label><input id="vet-specialization" name="specialization" class="form-control" maxlength="150" value="{{ form_values.specialization }}" /></div>{% endif %}
+        {% if experience_key %}<div><label for="vet-experience" class="form-label">Years of experience</label><input id="vet-experience" name="experience" class="form-control" maxlength="100" value="{{ form_values.experience }}" /></div>{% endif %}
+      </div>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {% if has_clinic_fields %}
+    <section class="shelter-profile-section" aria-labelledby="vet-clinic-heading">
+      <h2 id="vet-clinic-heading">Clinic or Practice Information</h2>
+      <div class="shelter-profile-grid">
+        <div><label for="vet-practice-type" class="form-label">Practice type</label><select id="vet-practice-type" name="practice_type" class="form-select" required>{% for option in practice_types %}<option value="{{ option }}" {% if form_values.practice_type == option %}selected{% endif %}>{{ option }}</option>{% endfor %}</select></div>
+        <div><label for="vet-clinic-name" class="form-label">Clinic/practice name</label><input id="vet-clinic-name" name="clinic_name" class="form-control" maxlength="150" value="{{ form_values.clinic_name }}" /></div>
+        <div><label for="vet-clinic-phone" class="form-label">Clinic contact number</label><input id="vet-clinic-phone" name="clinic_phone" class="form-control" maxlength="24" value="{{ form_values.clinic_phone }}" /></div>
+        <div class="shelter-profile-wide"><label for="vet-clinic-address" class="form-label">Clinic address</label><textarea id="vet-clinic-address" name="clinic_address" class="form-control" rows="2" maxlength="500">{{ form_values.clinic_address }}</textarea></div>
+        <div><label for="vet-clinic-city" class="form-label">Clinic city</label><input id="vet-clinic-city" name="clinic_city" class="form-control" maxlength="100" value="{{ form_values.clinic_city }}" /></div>
+        <div><label for="vet-clinic-state" class="form-label">Clinic state</label><input id="vet-clinic-state" name="clinic_state" class="form-control" maxlength="100" value="{{ form_values.clinic_state }}" /></div>
+        <div><label for="vet-clinic-postal" class="form-label">Clinic postal code</label><input id="vet-clinic-postal" name="clinic_postal_code" class="form-control" maxlength="30" value="{{ form_values.clinic_postal_code }}" /></div>
+      </div>
+    </section>
+    {% endif %}
+
+    {% if has_service_fields %}
+    <section class="shelter-profile-section" aria-labelledby="vet-services-heading">
+      <h2 id="vet-services-heading">Services and Availability</h2>
+      <fieldset class="registration-choice-group"><legend>Services offered</legend><div class="registration-choice-list">{% for option in service_options %}<label><input type="checkbox" name="services" value="{{ option }}" {% if option in form_values.services %}checked{% endif %} /> {{ option }}</label>{% endfor %}</div></fieldset>
+      {% if 'Other' in form_values.services %}<div class="mt-3"><label for="profile-service-other" class="form-label">Other service</label><input id="profile-service-other" name="service_other" class="form-control" maxlength="120" value="{{ form_values.service_other }}" required /></div>{% endif %}
+      <fieldset class="registration-choice-group"><legend>Animals treated</legend><div class="registration-choice-list">{% for animal in animal_options %}<label><input type="checkbox" name="animals_treated" value="{{ animal }}" {% if animal in form_values.animals_treated %}checked{% endif %} /> {{ animal|capitalize }}</label>{% endfor %}</div></fieldset>
+      <fieldset class="registration-choice-group"><legend>Working days</legend><div class="registration-choice-list">{% for day in working_day_options %}<label><input type="checkbox" name="working_days" value="{{ day }}" {% if day in form_values.working_days %}checked{% endif %} /> {{ day }}</label>{% endfor %}</div></fieldset>
+      <div class="shelter-profile-grid mt-3">
+        <div><label for="profile-availability-start" class="form-label">Availability start</label><input id="profile-availability-start" name="availability_start" type="time" class="form-control" value="{{ form_values.availability_start }}" /></div>
+        <div><label for="profile-availability-end" class="form-label">Availability end</label><input id="profile-availability-end" name="availability_end" type="time" class="form-control" value="{{ form_values.availability_end }}" /></div>
+        <div><label for="profile-consultation-fee" class="form-label">Consultation fee</label><input id="profile-consultation-fee" name="consultation_fee" type="number" min="0" step="0.01" class="form-control" value="{{ form_values.consultation_fee }}" /></div>
+        <div><label for="profile-availability-note" class="form-label">Availability notes</label><input id="profile-availability-note" name="availability_note" maxlength="200" class="form-control" value="{{ form_values.availability_note }}" /></div>
+      </div>
+      <fieldset class="registration-choice-group"><legend>Consultation modes</legend><div class="registration-choice-list">{% for mode in consultation_mode_options %}<label><input type="checkbox" name="consultation_modes" value="{{ mode }}" {% if mode in form_values.consultation_modes %}checked{% endif %} /> {{ mode }}</label>{% endfor %}</div></fieldset>
+    </section>
+    {% endif %}
+
+    <section class="shelter-profile-section" aria-labelledby="vet-address-heading">
+      <h2 id="vet-address-heading">Address Information</h2>
+      <div class="shelter-profile-grid">
+        <div class="shelter-profile-wide">
+          <label for="vet-address" class="form-label">Address</label>
+          <textarea id="vet-address" name="address" class="form-control" rows="3" maxlength="500">{{ form_values.address }}</textarea>
+        </div>
+        <div>
+          <label for="vet-city" class="form-label">City</label>
+          <input id="vet-city" name="city" class="form-control" maxlength="100" value="{{ form_values.city }}" />
+        </div>
+        <div>
+          <label for="vet-state" class="form-label">State</label>
+          <input id="vet-state" name="state" class="form-control" maxlength="100" value="{{ form_values.state }}" />
+        </div>
+        <div>
+          <label for="vet-pin-code" class="form-label">Postal code</label>
+          <input id="vet-pin-code" name="pin_code" class="form-control" maxlength="30" value="{{ form_values.pin_code }}" />
+        </div>
+      </div>
+    </section>
+
+    <section class="shelter-profile-section" aria-labelledby="vet-account-heading">
+      <h2 id="vet-account-heading">Account Information</h2>
+      <dl class="shelter-profile-details">
+        <div><dt>Account role</dt><dd>{{ account.selected_role }}</dd></div>
+        {% if verification_status %}<div><dt>Registration status</dt><dd>{{ verification_status }}</dd></div>{% endif %}
+        {% if registration.reviewed_at %}<div><dt>Last reviewed</dt><dd>{{ registration.reviewed_at }}</dd></div>{% endif %}
+      </dl>
+    </section>
+
+    <div class="shelter-profile-actions">
+      <a href="{{ url_for('auth.veterinarian_profile') }}" class="btn btn-outline-secondary">Cancel</a>
+      <button type="submit" class="btn btn-primary">Save Changes</button>
+    </div>
+  </form>
+  {% else %}
+  <div class="shelter-profile-sections">
+    <section class="shelter-profile-section" aria-labelledby="vet-personal-heading">
+      <h2 id="vet-personal-heading">Personal Information</h2>
+      <dl class="shelter-profile-details">
+        {% if profile_photo %}<div class="shelter-profile-wide"><dt>Profile photo</dt><dd><img src="{{ profile_photo }}" class="adopter-profile-photo" alt="Profile photo for {{ account.name }}" /></dd></div>{% endif %}
+        <div><dt>Full name</dt><dd>{{ account.name }}</dd></div>
+        <div><dt>Email address</dt><dd>{{ account.email or 'Not provided' }}</dd></div>
+        <div><dt>Mobile number</dt><dd>{{ account.phone or 'Not provided' }}</dd></div>
+        {% if profile.gender %}<div><dt>Gender</dt><dd>{{ profile.gender }}</dd></div>{% endif %}
+        {% if profile.dob %}<div><dt>Date of birth</dt><dd>{{ profile.dob }}</dd></div>{% endif %}
+        {% if profile.age is defined and profile.age != '' %}<div><dt>Age</dt><dd>{{ profile.age }}</dd></div>{% endif %}
+      </dl>
+    </section>
+
+    {% if optional_professional %}
+    <section class="shelter-profile-section" aria-labelledby="vet-professional-heading">
+      <h2 id="vet-professional-heading">Professional Information</h2>
+      <dl class="shelter-profile-details">
+        {% for field in optional_professional %}<div><dt>{{ field.label }}</dt><dd>{{ field.value }}</dd></div>{% endfor %}
+      </dl>
+    </section>
+    {% endif %}
+
+    {% if certificate_url %}<p class="mb-3"><a href="{{ certificate_url }}">View veterinary registration certificate{% if certificate_filename %}: {{ certificate_filename }}{% endif %}</a></p>{% endif %}
+
+    {% if optional_clinic %}
+    <section class="shelter-profile-section" aria-labelledby="vet-clinic-heading">
+      <h2 id="vet-clinic-heading">Clinic or Practice Information</h2>
+      <dl class="shelter-profile-details">
+        {% for field in optional_clinic %}<div><dt>{{ field.label }}</dt><dd>{{ field.value }}</dd></div>{% endfor %}
+      </dl>
+    </section>
+    {% endif %}
+
+    {% if profile.address or profile.city or profile.state or profile.pin_code %}
+    <section class="shelter-profile-section" aria-labelledby="vet-address-heading">
+      <h2 id="vet-address-heading">Address Information</h2>
+      <dl class="shelter-profile-details">
+        {% if profile.address %}<div class="shelter-profile-wide"><dt>Address</dt><dd>{{ profile.address }}</dd></div>{% endif %}
+        {% if profile.city %}<div><dt>City</dt><dd>{{ profile.city }}</dd></div>{% endif %}
+        {% if profile.state %}<div><dt>State</dt><dd>{{ profile.state }}</dd></div>{% endif %}
+        {% if profile.pin_code %}<div><dt>Postal code</dt><dd>{{ profile.pin_code }}</dd></div>{% endif %}
+      </dl>
+    </section>
+    {% endif %}
+
+    {% if has_service_fields %}
+    <section class="shelter-profile-section" aria-labelledby="vet-services-heading">
+      <h2 id="vet-services-heading">Services and Availability</h2>
+      <dl class="shelter-profile-details">
+        {% if availability_summary.services %}<div class="shelter-profile-wide"><dt>Services offered</dt><dd>{{ availability_summary.services|join(', ') }}{% if registration.service_other %} ({{ registration.service_other }}){% endif %}</dd></div>{% endif %}
+        {% if availability_summary.animals_treated %}<div><dt>Animals treated</dt><dd>{{ availability_summary.animals_treated|join(', ')|title }}</dd></div>{% endif %}
+        {% if availability_summary.working_days %}<div><dt>Working days and hours</dt><dd>{{ availability_summary.working_days|join(', ') }}{% if availability_summary.start_time and availability_summary.end_time %} · {{ availability_summary.start_time }}-{{ availability_summary.end_time }}{% endif %}</dd></div>{% endif %}
+        {% if availability_summary.consultation_modes %}<div><dt>Consultation modes</dt><dd>{{ availability_summary.consultation_modes|join(', ') }}</dd></div>{% endif %}
+        {% if availability_summary.consultation_fee %}<div><dt>Consultation fee</dt><dd>{{ availability_summary.consultation_fee }}</dd></div>{% endif %}
+      </dl>
+      {% if availability_summary.availability_note %}<p>{{ availability_summary.availability_note }}</p>{% endif %}
+    </section>
+    {% endif %}
+
+    <section class="shelter-profile-section" aria-labelledby="vet-account-heading">
+      <h2 id="vet-account-heading">Account Information</h2>
+      <dl class="shelter-profile-details">
+        <div><dt>Account role</dt><dd>{{ account.selected_role }}</dd></div>
+        {% if verification_status %}<div><dt>Registration status</dt><dd>{{ verification_status }}</dd></div>{% endif %}
+        {% if registration.reviewed_at %}<div><dt>Last reviewed</dt><dd>{{ registration.reviewed_at }}</dd></div>{% endif %}
+      </dl>
+    </section>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

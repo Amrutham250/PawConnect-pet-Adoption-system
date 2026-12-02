@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}Vaccination Records | Veterinarian Hub{% endblock %}
+
+{% block content %}
+<div class="veterinarian-appointments-page veterinarian-vaccination-page">
+  <header class="adopter-module-heading">
+    <div>
+      <p class="adopter-hub-eyebrow">VETERINARIAN HUB</p>
+      <h1>Vaccination Records</h1>
+      <p>Record and review vaccinations for authorized pets.</p>
+    </div>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <div class="alert alert-{{ 'success' if category == 'success' else 'warning' if category == 'warning' else 'danger' }}" role="status">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  {% if errors %}
+  <div class="alert alert-danger" role="alert">
+    {% for error in errors %}<p class="mb-1">{{ error }}</p>{% endfor %}
+  </div>
+  {% endif %}
+
+  {% if has_eligible_pets %}
+  <form method="get" action="{{ url_for('auth.veterinarian_vaccination_records') }}" class="medical-record-pet-search">
+    <div>
+      <label for="vaccination-pet-search" class="form-label">Search pets</label>
+      <input id="vaccination-pet-search" name="q" class="form-control" value="{{ search_query }}" placeholder="Pet name, type, or ID" />
+    </div>
+    <div>
+      <label for="vaccination-pet-select" class="form-label">Select an assigned pet</label>
+      <select id="vaccination-pet-select" name="pet_id" class="form-select">
+        <option value="">Choose a pet</option>
+        {% for pet in pets %}
+        <option value="{{ pet.id }}" {% if selected_pet and selected_pet.id == pet.id %}selected{% endif %}>{{ pet.name }} · {{ pet.pet_type|capitalize }} · #{{ pet.id }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-outline-primary">View Records</button>
+  </form>
+
+  {% if not pets %}<p class="appointment-empty">No pets match your search.</p>{% endif %}
+
+  {% if selected_pet %}
+  <section class="medical-record-pet-summary" aria-labelledby="vaccination-selected-pet">
+    <div>
+      <p class="adopter-hub-eyebrow">SELECTED PET</p>
+      <h2 id="vaccination-selected-pet">{{ selected_pet.name }}</h2>
+      <p>{{ selected_pet.pet_type|capitalize }} · Pet #{{ selected_pet.id }}</p>
+    </div>
+    {% if not form_open %}
+    <a href="{{ url_for('auth.veterinarian_vaccination_records', pet_id=selected_pet.id, add=1) }}" class="btn btn-primary">Add Vaccination Record</a>
+    {% endif %}
+  </section>
+
+  {% if form_open %}
+  <form method="post" action="{{ url_for('auth.edit_veterinarian_vaccination_record', record_id=editing_record.id) if editing_record else url_for('auth.veterinarian_vaccination_records') }}" class="appointment-booking-form medical-record-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+    {% if not editing_record %}<input type="hidden" name="pet_id" value="{{ selected_pet.id }}" />{% endif %}
+    <h2>{{ 'Edit Vaccination Record' if editing_record else 'Add Vaccination Record' }}</h2>
+    {% if editing_record %}
+    <p class="mb-3">{{ selected_pet.name }} · {{ selected_pet.pet_type|capitalize }} · Pet #{{ selected_pet.id }}</p>
+    {% endif %}
+    <div class="appointment-form-grid">
+      <div>
+        <label class="form-label" for="vaccine-name">Vaccine name</label>
+        <input class="form-control" id="vaccine-name" name="vaccine_name" maxlength="150" value="{{ form_values.vaccine_name }}" required />
+      </div>
+      <div>
+        <label class="form-label" for="vaccination-date">Vaccination date</label>
+        <input class="form-control" id="vaccination-date" name="vaccination_date" type="date" max="{{ today }}" value="{{ form_values.vaccination_date }}" required />
+      </div>
+      <div>
+        <label class="form-label" for="next-due-date">Next due date <span class="text-muted">(optional)</span></label>
+        <input class="form-control" id="next-due-date" name="next_due_date" type="date" min="{{ form_values.vaccination_date }}" value="{{ form_values.next_due_date }}" />
+      </div>
+      <div>
+        <label class="form-label" for="batch-number">Batch number <span class="text-muted">(optional)</span></label>
+        <input class="form-control" id="batch-number" name="batch_number" maxlength="120" value="{{ form_values.batch_number }}" />
+      </div>
+      <div class="appointment-form-grid__wide">
+        <label class="form-label" for="dosage-notes">Dosage or administration notes <span class="text-muted">(optional)</span></label>
+        <textarea class="form-control" id="dosage-notes" name="dosage_notes" rows="2" maxlength="2000">{{ form_values.dosage_notes }}</textarea>
+      </div>
+      <div class="appointment-form-grid__wide">
+        <label class="form-label" for="vaccination-notes">Additional notes <span class="text-muted">(optional)</span></label>
+        <textarea class="form-control" id="vaccination-notes" name="notes" rows="3" maxlength="2000">{{ form_values.notes }}</textarea>
+      </div>
+    </div>
+    <div class="appointment-form-actions">
+      <a href="{{ url_for('auth.veterinarian_vaccination_records', pet_id=selected_pet.id) }}" class="btn btn-outline-secondary">Cancel</a>
+      <button type="submit" class="btn btn-primary">{{ 'Save Changes' if editing_record else 'Save Vaccination Record' }}</button>
+    </div>
+  </form>
+  {% endif %}
+
+  <section class="medical-record-history" aria-labelledby="vaccination-history-heading">
+    <div class="appointment-section-heading">
+      <h2 id="vaccination-history-heading">Vaccination History</h2>
+      <span>{{ records|length }}</span>
+    </div>
+    {% if records %}
+    <div class="medical-record-list">
+      {% for record in records %}
+      <article class="medical-record-entry">
+        <div class="medical-record-entry__header">
+          <div>
+            <h3>{{ record.vaccine_name }}</h3>
+            <p>{{ record.vaccination_date }} · Recorded by {{ record.veterinarian_name }}</p>
+          </div>
+          {% if record.veterinarian_id == veterinarian_id %}
+          <a href="{{ url_for('auth.edit_veterinarian_vaccination_record', record_id=record.id) }}" class="btn btn-outline-secondary btn-sm">Edit</a>
+          {% endif %}
+        </div>
+        <dl class="medical-record-entry__fields">
+          <div><dt>Pet</dt><dd>{{ selected_pet.name }} · {{ selected_pet.pet_type|capitalize }}</dd></div>
+          {% if record.next_due_date %}<div><dt>Next due date</dt><dd>{{ record.next_due_date }}</dd></div>{% endif %}
+          {% if record.batch_number %}<div><dt>Batch number</dt><dd>{{ record.batch_number }}</dd></div>{% endif %}
+          {% if record.dosage_notes %}<div><dt>Dosage or administration</dt><dd>{{ record.dosage_notes }}</dd></div>{% endif %}
+          {% if record.notes %}<div><dt>Additional notes</dt><dd>{{ record.notes }}</dd></div>{% endif %}
+        </dl>
+        <p class="medical-record-entry__updated">Updated {{ record.updated_at }} UTC</p>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="appointment-empty">No vaccination records have been recorded for this pet yet.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+  {% else %}
+  <p class="appointment-empty">No pets with appointments assigned to you are available for vaccination records.</p>
+  {% endif %}
+</div>
+{% endblock %}

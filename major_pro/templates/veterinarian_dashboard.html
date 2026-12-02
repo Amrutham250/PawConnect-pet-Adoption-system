@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}Veterinarian Hub | PawConnect{% endblock %}
+
+{% block content %}
+<div class="veterinarian-hub-dashboard">
+  <header class="veterinarian-hub-intro">
+    <p class="veterinarian-hub-eyebrow">VETERINARIAN HUB</p>
+    <h1>Welcome to Veterinarian Hub</h1>
+    <p>Manage appointments and maintain pet health records in one place.</p>
+  </header>
+
+  <section class="veterinarian-hub-welcome" aria-label="Welcome">
+    <span class="veterinarian-hub-welcome__icon" aria-hidden="true">&#129658;</span>
+    <div>
+      <h2>Welcome back, {{ user.name }}.</h2>
+      <p>Manage your appointments and maintain medical records for pets you are authorized to care for. Medical record and vaccination tools are clearly marked in the sidebar as they are prepared.</p>
+      <a href="{{ url_for('auth.veterinarian_appointments') }}">View Appointments</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

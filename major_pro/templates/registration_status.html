@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Registration Status | PawConnect{% endblock %}
+
+{% block content %}
+<main class="registration-page">
+  <section class="registration-card" aria-labelledby="registration-status-title">
+    <p class="registration-eyebrow">PawConnect</p>
+    <h1 id="registration-status-title">{{ role }} Registration Status</h1>
+    <p>Your registration status is <strong>{{ verification_status }}</strong>.</p>
+    {% if verification_status == 'Pending' %}
+    <p>Your registration is awaiting Admin review. Dashboard access will be available after approval.</p>
+    {% elif verification_status == 'Rejected' %}
+    <p>Your registration was rejected.</p>
+    {% if rejection_reason %}<p><strong>Reason:</strong> {{ rejection_reason }}</p>{% endif %}
+    {% else %}
+    <p>Your account does not have a completed approved registration on record. Please contact the administrator for assistance.</p>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}

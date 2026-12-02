@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="registration-page">
+  <div class="registration-header">
+    <p class="registration-eyebrow">PawConnect</p>
+    <h1>Pet Shelter Registration</h1>
+    <p class="text-muted">Complete each section to register your shelter.</p>
+  </div>
+
+  {% if not registered %}
+  <ol class="registration-progress" aria-label="Registration progress">
+    {% for number, label in [(1, 'Shelter Details'), (2, 'Contact'), (3, 'Address'), (4, 'Pet Count'), (5, 'Verification'), (6, 'Account & Agreement')] %}
+    <li class="{% if number == step %}is-current{% elif number < step %}is-complete{% endif %}">
+      <span>{{ number }}</span>{{ label }}
+    </li>
+    {% endfor %}
+  </ol>
+
+  {% if errors %}
+  <div class="registration-errors" role="alert">
+    {% for error in errors %}<p>{{ error }}</p>{% endfor %}
+  </div>
+  {% endif %}
+
+  <form class="registration-card" method="post" enctype="multipart/form-data">
+    <input type="hidden" name="current_step" value="{{ step }}" />
+
+    {% if step == 1 %}
+    <fieldset>
+      <legend>Shelter / Organization Details</legend>
+      <div class="registration-fields">
+        <div><label for="shelter_name">Shelter Name</label><input id="shelter_name" name="shelter_name" value="{{ registration.shelter_name or '' }}" required /></div>
+        <div><label for="shelter_type">Shelter Type</label><select id="shelter_type" name="shelter_type" required><option value="">Select shelter type</option>{% for option in ['Animal Shelter', 'Pet Rescue / NGO', 'Private Pet Care Center', 'Individual Pet Rehoming'] %}<option {% if registration.shelter_type == option %}selected{% endif %}>{{ option }}</option>{% endfor %}</select></div>
+        <div><label for="organization_id">Registration / Organization ID <span>(Optional)</span></label><input id="organization_id" name="organization_id" value="{{ registration.organization_id or '' }}" /></div>
+        <div><label for="pets_housed">Number of Pets Currently Housed</label><input id="pets_housed" name="pets_housed" type="number" min="0" value="{{ registration.pets_housed or '' }}" required /></div>
+      </div>
+      <fieldset class="pet-types"><legend>Pet Types</legend>{% for pet in ['Dog', 'Cat', 'Fish', 'Turtle'] %}<label><input type="checkbox" name="pet_types" value="{{ pet }}" {% if pet in (registration.pet_types or []) %}checked{% endif %} /> {{ pet }}</label>{% endfor %}</fieldset>
+    </fieldset>
+    {% elif step == 2 %}
+    <fieldset><legend>Contact Person Details</legend><div class="registration-fields"><div><label for="contact_person">Contact Person Name</label><input id="contact_person" name="contact_person" value="{{ registration.contact_person or '' }}" required /></div><div><label for="email">Email Address</label><input id="email" name="email" type="email" value="{{ registration.email or '' }}" required /></div><div><label for="mobile">Mobile Number</label><input id="mobile" name="mobile" type="tel" value="{{ registration.mobile or '' }}" required /></div><div><label for="alternate_contact">Alternate Contact Number <span>(Optional)</span></label><input id="alternate_contact" name="alternate_contact" type="tel" value="{{ registration.alternate_contact or '' }}" /></div></div></fieldset>
+    {% elif step == 3 %}
+    <fieldset><legend>Shelter Address</legend><div class="registration-fields"><div class="field-full"><label for="address">Full Address</label><textarea id="address" name="address" required>{{ registration.address or '' }}</textarea></div><div><label for="city">City</label><input id="city" name="city" value="{{ registration.city or '' }}" required /></div><div><label for="state">State</label><input id="state" name="state" value="{{ registration.state or '' }}" required /></div><div><label for="pin_code">PIN Code</label><input id="pin_code" name="pin_code" inputmode="numeric" value="{{ registration.pin_code or '' }}" required /></div><div class="field-full"><label for="location_link">Google Maps / Location Link <span>(Optional)</span></label><input id="location_link" name="location_link" type="url" value="{{ registration.location_link or '' }}" /></div></div></fieldset>
+    {% elif step == 4 %}
+    <fieldset><legend>Current Pet Count</legend><div class="pet-count-fields">{% for key, label in [('dogs', 'Dogs'), ('cats', 'Cats'), ('fish', 'Fish'), ('turtle', 'Turtle')] %}<div><label for="{{ key }}">{{ label }}</label><input id="{{ key }}" name="{{ key }}" type="number" min="0" value="{{ registration.pet_counts.get(key, '0') if registration.pet_counts else '0' }}" /></div>{% endfor %}</div><p class="pet-total">Total Pets: <strong id="total-pets">0</strong></p></fieldset>
+    {% elif step == 5 %}
+    <fieldset><legend>Verification Documents</legend><div class="registration-fields"><div><label for="registration_certificate">Shelter / Organization Registration Certificate <span>(Optional if applicable)</span></label><input id="registration_certificate" name="registration_certificate" type="file" /></div><div><label for="representative_id">Owner / Representative ID Proof</label><input id="representative_id" name="representative_id" type="file" required /></div><div><label for="address_proof">Address Proof</label><input id="address_proof" name="address_proof" type="file" required /></div><div><label for="shelter_photograph">Shelter Photograph <span>(Optional)</span></label><input id="shelter_photograph" name="shelter_photograph" type="file" /></div></div></fieldset>
+    {% elif step == 6 %}
+    <fieldset><legend>Account & Agreement</legend><div class="registration-fields"><div class="field-full"><label for="account_email_mobile">Email / Mobile Number</label><input id="account_email_mobile" name="account_email_mobile" value="{{ registration.account_email_mobile or registration.email or '' }}" required /></div><div><label for="password">Password</label><input id="password" name="password" type="password" required /></div><div><label for="confirm_password">Confirm Password</label><input id="confirm_password" name="confirm_password" type="password" required /></div></div><div class="agreements"><label><input type="checkbox" name="agreement_accuracy" required {% if registration.agreement_accuracy %}checked{% endif %} /> I confirm that the information provided is accurate and that I will provide proper care and necessary attention to the pets listed on PawConnect.</label><label><input type="checkbox" name="agreement_guidelines" required {% if registration.agreement_guidelines %}checked{% endif %} /> I agree to follow the PawConnect pet adoption guidelines and provide accurate information about the pets available for adoption.</label></div></fieldset>
+    {% endif %}
+
+    <div class="registration-actions">
+      {% if step > 1 %}<button class="btn btn-outline-secondary" type="submit" name="direction" value="back" formnovalidate>Back</button>{% endif %}
+      <button class="btn btn-primary" type="submit" name="direction" value="next">{% if step == 6 %}Confirm & Register{% else %}Next{% endif %}</button>
+    </div>
+  </form>
+  {% endif %}
+</div>
+
+{% if step == 4 %}<script>
+  const petInputs = document.querySelectorAll('.pet-count-fields input');
+  const totalPets = document.getElementById('total-pets');
+  function updateTotal() { totalPets.textContent = [...petInputs].reduce((total, input) => total + (Number(input.value) || 0), 0); }
+  petInputs.forEach((input) => input.addEventListener('input', updateTotal));
+  updateTotal();
+</script>{% endif %}
+{% endblock %}

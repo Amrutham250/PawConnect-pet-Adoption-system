@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}Pet Medical Records | Veterinarian Hub{% endblock %}
+
+{% block content %}
+<div class="veterinarian-appointments-page veterinarian-medical-records-page">
+  <header class="adopter-module-heading">
+    <div>
+      <p class="adopter-hub-eyebrow">VETERINARIAN HUB</p>
+      <h1>Pet Medical Records</h1>
+      <p>View medical history and document veterinary consultations.</p>
+    </div>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <div class="alert alert-{{ 'success' if category == 'success' else 'warning' if category == 'warning' else 'danger' }}" role="status">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  {% if errors %}
+  <div class="alert alert-danger" role="alert">
+    {% for error in errors %}<p class="mb-1">{{ error }}</p>{% endfor %}
+  </div>
+  {% endif %}
+
+  {% if has_eligible_pets %}
+  <form method="get" action="{{ url_for('auth.veterinarian_medical_records') }}" class="medical-record-pet-search">
+    <div>
+      <label for="medical-pet-search" class="form-label">Search pets</label>
+      <input id="medical-pet-search" name="q" class="form-control" value="{{ search_query }}" placeholder="Pet name, type, or ID" />
+    </div>
+    <div>
+      <label for="medical-pet-select" class="form-label">Select an assigned pet</label>
+      <select id="medical-pet-select" name="pet_id" class="form-select">
+        <option value="">Choose a pet</option>
+        {% for pet in pets %}
+        <option value="{{ pet.id }}" {% if selected_pet and selected_pet.id == pet.id %}selected{% endif %}>{{ pet.name }} · {{ pet.pet_type|capitalize }} · #{{ pet.id }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-outline-primary">View History</button>
+  </form>
+
+  {% if not pets %}
+  <p class="appointment-empty">No pets match your search.</p>
+  {% endif %}
+
+  {% if selected_pet %}
+  <section class="medical-record-pet-summary" aria-labelledby="selected-pet-heading">
+    <div>
+      <p class="adopter-hub-eyebrow">SELECTED PET</p>
+      <h2 id="selected-pet-heading">{{ selected_pet.name }}</h2>
+      <p>{{ selected_pet.pet_type|capitalize }} · Pet #{{ selected_pet.id }}</p>
+    </div>
+    {% if not form_open %}
+    <a href="{{ url_for('auth.veterinarian_medical_records', pet_id=selected_pet.id, add=1) }}" class="btn btn-primary">Add Medical Record</a>
+    {% endif %}
+  </section>
+
+  {% if form_open %}
+  <form method="post" action="{{ url_for('auth.edit_veterinarian_medical_record', record_id=editing_record.id) if editing_record else url_for('auth.veterinarian_medical_records') }}" class="appointment-booking-form medical-record-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+    {% if not editing_record %}<input type="hidden" name="pet_id" value="{{ selected_pet.id }}" />{% endif %}
+    <h2>{{ 'Edit Medical Record' if editing_record else 'Add Medical Record' }}</h2>
+    <div class="appointment-form-grid">
+      {% if editing_record %}
+      <div class="appointment-form-grid__wide">
+        <span class="form-label d-block">Pet</span>
+        <p class="mb-0">{{ selected_pet.name }} · {{ selected_pet.pet_type|capitalize }} · #{{ selected_pet.id }}</p>
+      </div>
+      {% endif %}
+      <div>
+        <label class="form-label" for="consultation-date">Consultation date</label>
+        <input class="form-control" id="consultation-date" name="consultation_date" type="date" max="{{ today }}" value="{{ form_values.consultation_date }}" required />
+      </div>
+      <div class="appointment-form-grid__wide">
+        <label class="form-label" for="record-reason">Reason for visit or symptoms</label>
+        <textarea class="form-control" id="record-reason" name="reason" rows="2" maxlength="500" required>{{ form_values.reason }}</textarea>
+      </div>
+      <div class="appointment-form-grid__wide">
+        <label class="form-label" for="record-diagnosis">Diagnosis</label>
+        <textarea class="form-control" id="record-diagnosis" name="diagnosis" rows="3" maxlength="2000" required>{{ form_values.diagnosis }}</textarea>
+      </div>
+      <div class="appointment-form-grid__wide">
+        <label class="form-label" for="record-treatment">Treatment or medication <span class="text-muted">(optional)</span></label>
+        <textarea class="form-control" id="record-treatment" name="treatment" rows="3" maxlength="2000">{{ form_values.treatment }}</textarea>
+      </div>
+      <div class="appointment-form-grid__wide">
+        <label class="form-label" for="record-notes">Notes and follow-up instructions <span class="text-muted">(optional)</span></label>
+        <textarea class="form-control" id="record-notes" name="notes" rows="3" maxlength="4000">{{ form_values.notes }}</textarea>
+      </div>
+      <div>
+        <label class="form-label" for="follow-up-date">Follow-up date <span class="text-muted">(optional)</span></label>
+        <input class="form-control" id="follow-up-date" name="follow_up_date" type="date" min="{{ form_values.consultation_date }}" value="{{ form_values.follow_up_date }}" />
+      </div>
+    </div>
+    <div class="appointment-form-actions">
+      <a href="{{ url_for('auth.veterinarian_medical_records', pet_id=selected_pet.id) }}" class="btn btn-outline-secondary">Cancel</a>
+      <button type="submit" class="btn btn-primary">{{ 'Save Changes' if editing_record else 'Save Medical Record' }}</button>
+    </div>
+  </form>
+  {% endif %}
+
+  <section class="medical-record-history" aria-labelledby="medical-history-heading">
+    <div class="appointment-section-heading">
+      <h2 id="medical-history-heading">Medical History</h2>
+      <span>{{ records|length }}</span>
+    </div>
+    {% if records %}
+    <div class="medical-record-list">
+      {% for record in records %}
+      <article class="medical-record-entry">
+        <div class="medical-record-entry__header">
+          <div>
+            <h3>{{ record.consultation_date }}</h3>
+            <p>Recorded by {{ record.veterinarian_name }}</p>
+          </div>
+          {% if record.veterinarian_id == veterinarian_id %}
+          <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('auth.edit_veterinarian_medical_record', record_id=record.id) }}">Edit</a>
+          {% endif %}
+        </div>
+        <dl class="medical-record-entry__fields">
+          <div><dt>Reason or symptoms</dt><dd>{{ record.reason }}</dd></div>
+          <div><dt>Diagnosis</dt><dd>{{ record.diagnosis }}</dd></div>
+          {% if record.treatment %}<div><dt>Treatment or medication</dt><dd>{{ record.treatment }}</dd></div>{% endif %}
+          {% if record.notes %}<div><dt>Notes and follow-up</dt><dd>{{ record.notes }}</dd></div>{% endif %}
+          {% if record.follow_up_date %}<div><dt>Follow-up date</dt><dd>{{ record.follow_up_date }}</dd></div>{% endif %}
+        </dl>
+        <p class="medical-record-entry__updated">Updated {{ record.updated_at }} UTC</p>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="appointment-empty">No medical history has been recorded for this pet yet.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+  {% else %}
+  <p class="appointment-empty">No pets with appointments assigned to you are available for medical records.</p>
+  {% endif %}
+</div>
+{% endblock %}

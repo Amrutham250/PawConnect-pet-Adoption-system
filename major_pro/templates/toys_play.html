@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center py-5">
+  <div class="col-12">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <div>
+            <h2 class="card-title">Toys and Play</h2>
+            <p class="text-muted mb-0">Browse toys by category and pick the best match for your pet.</p>
+          </div>
+          <a href="{{ url_for('auth.my_pet_hub') }}" class="btn btn-outline-secondary">Back to Hub</a>
+        </div>
+
+        <div class="btn-group mb-4" role="group" aria-label="Toy categories">
+          <button type="button" class="btn btn-outline-primary toy-category active" data-category="chew">Chew Toys</button>
+          <button type="button" class="btn btn-outline-primary toy-category" data-category="plush">Plush Toys</button>
+          <button type="button" class="btn btn-outline-primary toy-category" data-category="safe">Safe Balls</button>
+        </div>
+
+        <div id="toy-list" class="row g-3"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const chewSprite = "{{ url_for('static', filename='images/chew toy for dog.png') }}";
+  const toyData = {
+    chew: [
+      { name: 'KONG Classic', price: '$14.99', crop: '0% 0%' },
+      { name: 'Nylabone DuraChew', price: '$12.49', crop: '50% 0%' },
+      { name: 'Cotton Rope Toy', price: '$9.75', crop: '100% 0%' },
+      { name: 'Dental Chew Toy', price: '$11.25', crop: '0% 100%' },
+      { name: 'Antler Chew', price: '$13.80', crop: '50% 100%' },
+      { name: 'Rubber Treat Ball', price: '$10.50', crop: '100% 100%' }
+    ],
+    plush: [
+      { name: 'Stuffed Bunny', price: '$12.00', image: 'https://images.unsplash.com/photo-1592194996308-7b43878e84a6?auto=format&fit=crop&w=400&q=80' },
+      { name: 'Fluffy Bear', price: '$11.50', image: 'https://images.unsplash.com/photo-1464965911861-746a04b4bca1?auto=format&fit=crop&w=400&q=80' },
+      { name: 'Soft Dinosaur', price: '$13.25', image: 'https://images.unsplash.com/photo-1542345812-d98b5cd6cf98?auto=format&fit=crop&w=400&q=80' },
+      { name: 'Cuddly Fox', price: '$12.80', image: 'https://images.unsplash.com/photo-1511381939415-5af9d7e999f1?auto=format&fit=crop&w=400&q=80' },
+      { name: 'Plush Donut', price: '$9.99', image: 'https://images.unsplash.com/photo-1519682577862-22b62b24e493?auto=format&fit=crop&w=400&q=80' }
+    ],
+    safe: [
+      { name: 'Rubber Ball', price: '$7.20', image: 'https://images.unsplash.com/photo-1516747773449-87dc4e9f3e1d?auto=format&fit=crop&w=400&q=80' },
+      { name: 'Floating Ball', price: '$8.45', image: 'https://images.unsplash.com/photo-1495195134817-aeb325a55b65?auto=format&fit=crop&w=400&q=80' },
+      { name: 'LED Play Ball', price: '$14.50', image: 'https://images.unsplash.com/photo-1530281700549-e82e7bf110d6?auto=format&fit=crop&w=400&q=80' },
+      { name: 'Soft Bounce Ball', price: '$6.99', image: 'https://images.unsplash.com/photo-1517849845537-4d257902454a?auto=format&fit=crop&w=400&q=80' },
+      { name: 'Grip Trainer Ball', price: '$10.30', image: 'https://images.unsplash.com/photo-1519125323398-675f0ddb6308?auto=format&fit=crop&w=400&q=80' }
+    ]
+  };
+
+  function renderToyCards(category) {
+    const toyList = document.getElementById('toy-list');
+    toyList.innerHTML = '';
+    toyData[category].forEach(toy => {
+      const card = document.createElement('div');
+      card.className = 'col-md-4';
+      const imageHtml = toy.crop ? `
+        <div class="toy-photo" style="background-image:url('${chewSprite}'); background-position:${toy.crop};"></div>
+      ` : `
+        <img src="${toy.image}" class="card-img-top" alt="${toy.name}" />
+      `;
+      card.innerHTML = `
+        <div class="card h-100 shadow-sm">
+          ${imageHtml}
+          <div class="card-body">
+            <h5 class="card-title">${toy.name}</h5>
+            <p class="card-text text-muted mb-1">Price: <strong>${toy.price}</strong></p>
+          </div>
+        </div>
+      `;
+      toyList.appendChild(card);
+    });
+  }
+
+  document.querySelectorAll('.toy-category').forEach(button => {
+    button.addEventListener('click', () => {
+      document.querySelectorAll('.toy-category').forEach(btn => btn.classList.remove('active'));
+      button.classList.add('active');
+      renderToyCards(button.dataset.category);
+    });
+  });
+
+  renderToyCards('chew');
+</script>
+
+{% endblock %}
+
+<style>
+  .card-img-top { height: 180px; object-fit: cover; }
+  .toy-photo {
+    height: 180px;
+    background-size: 400px 360px;
+    background-repeat: no-repeat;
+    background-position: center;
+  }
+</style>

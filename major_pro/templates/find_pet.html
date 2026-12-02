@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="py-5">
+  <div class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+      <div class="alert alert-{{ 'success' if category == 'success' else 'warning' }} d-flex align-items-center justify-content-between gap-3" role="status">
+        <span>{{ message }}</span>
+        {% if category == 'success' %}
+        <a href="{{ url_for('auth.adoption_requests') }}" class="btn btn-primary btn-sm text-nowrap">View My Requests</a>
+        {% endif %}
+      </div>
+      {% if message == 'Your adoption request has been submitted successfully!' %}
+      <script>alert({{ message|tojson }});</script>
+      {% endif %}
+      {% endfor %}
+    {% endwith %}
+
+    <div class="row mb-4">
+      <div class="col-md-8">
+        <h1 class="display-6">Find a Pet</h1>
+        {% if selected_pet_type %}
+        <p class="text-muted">Available shelter-listed pets in {{ selected_pet_label }}.</p>
+        {% else %}
+        <p class="text-muted">Choose a pet type to browse available shelter listings.</p>
+        {% endif %}
+      </div>
+      <div class="col-md-4 d-flex align-items-center justify-content-md-end">
+        {% if selected_pet_type %}
+        <span class="badge bg-primary py-2 px-3">Selected: {{ selected_pet_label }}</span>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if not selected_pet_type %}
+    <form method="get" action="{{ url_for('auth.find_pet') }}" class="row g-2 align-items-end mb-4">
+      <div class="col-sm-8 col-md-6">
+        <label for="pet-type" class="form-label fw-semibold">Pet type</label>
+        <select id="pet-type" name="pet_type" class="form-select" required>
+          <option value="" selected disabled>Select Dog, Cat, Fish or Turtle</option>
+          {% for pet_type in pet_types %}
+          <option value="{{ pet_type.name }}">{{ pet_type.emoji }} {{ pet_type.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Browse Pets</button>
+      </div>
+    </form>
+    {% if not has_available_pets %}
+    <p class="text-muted">No pets are currently available for adoption. Please check back later.</p>
+    {% endif %}
+    {% endif %}
+
+    {% if selected_pet_type %}
+    <section class="mb-5" aria-labelledby="registered-pets-heading">
+      <h2 id="registered-pets-heading" class="h4 mb-3">Registered {{ selected_pet_label }} Listings</h2>
+      {% if pet_listings %}
+      <div class="row g-4">
+        {% for pet in pet_listings %}
+        <div class="col-12 col-sm-6 col-lg-4">
+          <article class="card h-100 shadow-sm border-0 pet-listing-card">
+            {% if pet.image_exists %}
+            <img src="{{ url_for('static', filename=pet.image_path) }}" class="card-img-top" alt="{{ pet.name }}" style="height: 220px; object-fit: cover;" />
+            {% endif %}
+            <div class="card-body">
+              <h3 class="h5 card-title mb-1">{{ pet.name }}</h3>
+              <p class="text-muted mb-2">{{ pet.pet_type|capitalize }} · Available</p>
+              <p class="card-text">{{ pet.description }}</p>
+            </div>
+            <div class="card-footer bg-white border-0 pt-0">
+              {% if is_adopter %}
+                {% if pet.request_status in ['Pending', 'Approved'] %}
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                  <span class="badge bg-primary">{{ pet.request_status }}</span>
+                  {% if pet.request_status == 'Pending' %}
+                  <form method="post" action="{{ url_for('adoption.cancel_request', request_id=pet.request_id) }}" onsubmit="return confirm('Cancel this adoption request?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                    <input type="hidden" name="return_to" value="find_pet" />
+                    <input type="hidden" name="pet_type" value="{{ selected_pet_type }}" />
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">Cancel Request</button>
+                  </form>
+                  {% endif %}
+                </div>
+                {% else %}
+                  {% if pet.request_status %}<p class="small text-muted mb-2">Previous request: {{ pet.request_status }}</p>{% endif %}
+                  <form method="post" action="{{ url_for('adoption.create_request', pet_id=pet.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                    <button type="submit" class="btn btn-primary w-100">Adopt</button>
+                  </form>
+                {% endif %}
+              {% endif %}
+            </div>
+          </article>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="text-muted">No pets are currently available for adoption. Please check back later.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

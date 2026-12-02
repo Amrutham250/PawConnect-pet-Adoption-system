@@ -1,0 +1,121 @@
+{% extends "shelter_dashboard.html" %}
+
+{% block title %}Manage Pets | PawConnect{% endblock %}
+
+{% block shelter_main %}
+<header class="shelter-hub-intro shelter-pets-heading">
+  <div>
+    <p class="shelter-hub-eyebrow">Shelter Listings</p>
+    <h1>Manage Pets</h1>
+    <p>Add, update, and manage the pets available at your shelter.</p>
+  </div>
+</header>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for category, message in messages %}
+  <div class="alert alert-{{ 'success' if category == 'success' else 'warning' if category == 'warning' else 'danger' }}" role="status">{{ message }}</div>
+  {% endfor %}
+{% endwith %}
+
+{% if edit_pet %}
+<form method="post" enctype="multipart/form-data" action="{{ url_for('pet.edit_pet', pet_id=edit_pet.id) }}" class="shelter-pet-form-panel">
+{% else %}
+<details id="add-pet-form" class="shelter-pet-form-disclosure" {% if show_add_form %}open{% endif %}>
+  <summary class="btn btn-primary">Add New Pet</summary>
+  <form method="post" enctype="multipart/form-data" action="{{ url_for('pet.manage_pets') }}" class="shelter-pet-form-panel">
+{% endif %}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+  <h2 class="h4 mb-3">{{ 'Edit Pet' if edit_pet else 'New Pet Details' }}</h2>
+  {% if edit_pet and edit_pet.image_exists %}
+  <div class="shelter-pet-current-photo">
+    <img src="{{ url_for('static', filename=edit_pet.image_path) }}" alt="Current photo of {{ edit_pet.name }}" />
+    <span>Current photo</span>
+  </div>
+  {% endif %}
+  <div class="shelter-pet-form-grid">
+    <div>
+      <label for="pet-name" class="form-label">Pet name</label>
+      <input id="pet-name" name="name" class="form-control" maxlength="100" value="{{ form_values.name }}" required />
+    </div>
+    <div>
+      <label for="pet-type" class="form-label">Pet type</label>
+      <select id="pet-type" name="pet_type" class="form-select" required>
+        <option value="" disabled {% if not form_values.pet_type %}selected{% endif %}>Select a type</option>
+        {% for pet_type in pet_types %}
+        <option value="{{ pet_type.name }}" {% if form_values.pet_type == pet_type.name %}selected{% endif %}>{{ pet_type.label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="pet-status" class="form-label">Adoption availability</label>
+      <select id="pet-status" name="status" class="form-select" required>
+        {% for status in status_options %}
+        <option value="{{ status }}" {% if form_values.status == status %}selected{% endif %}>{{ status }}</option>
+        {% endfor %}
+      </select>
+      {% if edit_pet and edit_pet.status != 'Available' %}
+      <div class="form-text">Adopted or unavailable pets cannot be marked available here.</div>
+      {% endif %}
+    </div>
+    <div>
+      <label for="pet-photo" class="form-label">Pet photo {% if not edit_pet %}<span class="text-muted">(required)</span>{% else %}<span class="text-muted">(optional)</span>{% endif %}</label>
+      <input id="pet-photo" name="photo" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp,.gif" {% if not edit_pet %}required{% endif %} />
+      <div class="form-text">Accepted formats: JPG, PNG, WEBP, GIF. Upload an individual pet photo, not a category preview. Existing photo is kept if none is selected.</div>
+    </div>
+    <div class="shelter-pet-form-grid__wide">
+      <label for="pet-description" class="form-label">Description</label>
+      <textarea id="pet-description" name="description" class="form-control" rows="4" maxlength="2000" required>{{ form_values.description }}</textarea>
+    </div>
+  </div>
+  <div class="d-flex flex-wrap gap-2 mt-4">
+    <button type="submit" class="btn btn-primary">{{ 'Save Changes' if edit_pet else 'Create Pet Listing' }}</button>
+    {% if edit_pet %}<a href="{{ url_for('pet.manage_pets') }}" class="btn btn-outline-secondary">Cancel</a>{% endif %}
+  </div>
+{% if edit_pet %}
+</form>
+{% else %}
+  </form>
+</details>
+{% endif %}
+
+<section class="shelter-pets-list" aria-labelledby="shelter-pets-heading">
+  <div class="shelter-pets-list__header">
+    <h2 id="shelter-pets-heading" class="h4 mb-0">Your Pets</h2>
+    <span class="text-muted">{{ pets|length }} listing{{ '' if pets|length == 1 else 's' }}</span>
+  </div>
+  {% if pets %}
+  <div class="shelter-pets-grid">
+    {% for pet in pets %}
+    <article class="shelter-pet-card">
+      {% if pet.image_exists %}
+      <img src="{{ url_for('static', filename=pet.image_path) }}" class="shelter-pet-card__photo" alt="Photo of {{ pet.name }}" />
+      {% endif %}
+      <div class="shelter-pet-card__body">
+        <div class="shelter-pet-card__heading">
+          <div>
+            <h3>{{ pet.name }}</h3>
+            <p>{{ pet.pet_type|capitalize }}</p>
+          </div>
+          <span class="shelter-pet-status">{{ pet.status }}</span>
+        </div>
+        <details class="shelter-pet-view">
+          <summary>View</summary>
+          <p>{{ pet.description }}</p>
+          {% if pet.created_at %}<p class="shelter-pet-card__date">Listed {{ pet.created_at }}</p>{% endif %}
+        </details>
+        <div class="shelter-pet-card__actions">
+          <a href="{{ url_for('pet.edit_pet', pet_id=pet.id) }}" class="btn btn-outline-primary btn-sm">Edit</a>
+          <form method="post" action="{{ url_for('pet.delete_pet', pet_id=pet.id) }}" onsubmit="return confirm('Delete this pet listing? This cannot be undone.');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+            <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+          </form>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="shelter-pets-empty">You have not registered any individual pet listings yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Appointment Details | Veterinarian Hub{% endblock %}
+
+{% block content %}
+<div class="veterinarian-appointments-page">
+  <header class="adopter-module-heading">
+    <div>
+      <p class="adopter-hub-eyebrow">VETERINARIAN HUB</p>
+      <h1>Appointment Details</h1>
+      <p>Review the appointment and relevant pet information.</p>
+    </div>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <div class="alert alert-{{ 'success' if category == 'success' else 'warning' if category == 'warning' else 'danger' }}" role="status">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <section class="veterinarian-appointment-detail" aria-labelledby="appointment-pet-heading">
+    <div>
+      {% if appointment.image_exists %}
+      <img class="veterinarian-appointment-detail__pet-image" src="{{ url_for('static', filename=appointment.image_path) }}" alt="Photo of {{ appointment.pet_name }}" />
+      {% else %}
+      <div class="veterinarian-appointment-detail__pet-image--empty" aria-label="No pet photo available">Pet photo unavailable</div>
+      {% endif %}
+      <p class="veterinarian-appointment-detail__description">{{ appointment.pet_description }}</p>
+    </div>
+    <div>
+      <h2 id="appointment-pet-heading">{{ appointment.pet_name }}</h2>
+      <p class="veterinarian-appointment-detail__type">{{ appointment.pet_type|capitalize }}</p>
+      <dl class="veterinarian-appointment-detail__fields">
+        <div><dt>Date</dt><dd>{{ appointment.appointment_date }}</dd></div>
+        <div><dt>Time</dt><dd>{{ appointment.appointment_time }}</dd></div>
+        <div><dt>Adopter</dt><dd>{{ appointment.adopter_name }}</dd></div>
+        <div><dt>Status</dt><dd><span class="appointment-status appointment-status--{{ appointment.status|lower }}">{{ appointment.status }}</span></dd></div>
+        {% if appointment.service_type %}<div><dt>Service</dt><dd>{{ appointment.service_type }}</dd></div>{% endif %}
+        {% if appointment.consultation_mode %}<div><dt>Consultation mode</dt><dd>{{ appointment.consultation_mode }}</dd></div>{% endif %}
+        <div><dt>Reason for visit</dt><dd>{{ appointment.reason }}</dd></div>
+        {% if appointment.notes %}<div><dt>Notes</dt><dd>{{ appointment.notes }}</dd></div>{% endif %}
+        <div><dt>Pet status</dt><dd>{{ appointment.pet_status }}</dd></div>
+      </dl>
+      <div class="veterinarian-appointment-detail__actions">
+        {% if can_complete %}
+        <form method="post" action="{{ url_for('auth.complete_veterinarian_appointment', appointment_id=appointment.id) }}" onsubmit="return confirm('Mark this appointment as completed?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <button type="submit" class="btn btn-outline-success">Mark Completed</button>
+        </form>
+        {% endif %}
+        <a href="{{ url_for('auth.veterinarian_appointments') }}" class="btn btn-outline-secondary">Back to Appointments</a>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Care Planner | PawConnect{% endblock %}
+
+{% block content %}
+<div class="adopter-module-page">
+  <header class="adopter-module-heading">
+    <div>
+      <p class="adopter-hub-eyebrow">MY PET HUB</p>
+      <h1>Care Planner</h1>
+      <p>Organize your pet's daily care activities and reminders.</p>
+    </div>
+    {% if not form_open %}
+    <a href="{{ url_for('auth.care_planner', add=1) }}#care-task-form" class="btn btn-primary">Add Care Task</a>
+    {% endif %}
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <div class="alert alert-{{ 'success' if category == 'success' else 'warning' if category == 'warning' else 'danger' }}" role="status">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  {% if errors %}
+  <div class="alert alert-danger" role="alert">
+    {% for error in errors %}<p class="mb-1">{{ error }}</p>{% endfor %}
+  </div>
+  {% endif %}
+
+  {% if form_open %}
+  <form method="post" action="{{ url_for('auth.care_planner') }}" class="appointment-booking-form care-task-form" id="care-task-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+    {% if editing_task %}<input type="hidden" name="task_id" value="{{ editing_task.id }}" />{% endif %}
+    <h2>{{ 'Edit Care Task' if editing_task else 'Add Care Task' }}</h2>
+    {% if not pets %}<p class="text-muted">Care tasks can be created for pets with a completed adoption.</p>{% endif %}
+    <div class="appointment-form-grid">
+      <div>
+        <label class="form-label" for="care-task-pet">Pet</label>
+        <select class="form-select" id="care-task-pet" name="pet_id" required {% if not pets %}disabled{% endif %}>
+          <option value="">Select a pet</option>
+          {% for pet in pets %}
+          <option value="{{ pet.id }}" {% if values.pet_id|string == pet.id|string %}selected{% endif %}>{{ pet.name }} · {{ pet.pet_type|capitalize }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="form-label" for="care-task-title">Task title</label>
+        <input class="form-control" id="care-task-title" name="title" maxlength="150" value="{{ values.title }}" required />
+      </div>
+      <div>
+        <label class="form-label" for="care-task-category">Category</label>
+        <select class="form-select" id="care-task-category" name="category" required>
+          <option value="">Select a category</option>
+          {% for category in categories %}
+          <option value="{{ category }}" {% if values.category == category %}selected{% endif %}>{{ category }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="form-label" for="care-task-date">Date</label>
+        <input class="form-control" id="care-task-date" name="task_date" type="date" value="{{ values.task_date }}" required />
+      </div>
+      <div>
+        <label class="form-label" for="care-task-time">Time</label>
+        <input class="form-control" id="care-task-time" name="task_time" type="time" value="{{ values.task_time }}" required />
+      </div>
+      <div class="appointment-form-grid__wide">
+        <label class="form-label" for="care-task-notes">Notes <span class="text-muted">(optional)</span></label>
+        <textarea class="form-control" id="care-task-notes" name="notes" rows="3" maxlength="2000">{{ values.notes }}</textarea>
+      </div>
+    </div>
+    <div class="appointment-form-actions">
+      <a href="{{ url_for('auth.care_planner') }}" class="btn btn-outline-secondary">Cancel</a>
+      <button type="submit" class="btn btn-primary" {% if not pets %}disabled{% endif %}>{{ 'Save Changes' if editing_task else 'Save Care Task' }}</button>
+    </div>
+  </form>
+  {% endif %}
+
+  {% macro task_section(title, task_list, section_id) %}
+  <section class="appointment-section care-task-section" aria-labelledby="{{ section_id }}">
+    <div class="appointment-section-heading">
+      <h2 id="{{ section_id }}">{{ title }}</h2>
+      <span>{{ task_list|length }}</span>
+    </div>
+    {% if task_list %}
+    <div class="care-task-list">
+      {% for task in task_list %}
+      <article class="care-task-item">
+        <div class="care-task-item__details">
+          <h3>{{ task.title }}</h3>
+          <p><strong>{{ task.pet_name }}</strong> · {{ task.category }} · {{ task.task_date }} at {{ task.task_time }}</p>
+          {% if task.notes %}<p class="care-task-item__notes">{{ task.notes }}</p>{% endif %}
+        </div>
+        <div class="care-task-item__actions">
+          <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('auth.care_planner', edit=task.id) }}#care-task-form">Edit</a>
+          {% if task.status != 'Completed' %}
+          <form method="post" action="{{ url_for('auth.complete_care_task', task_id=task.id) }}" onsubmit="return confirm('Mark this care task as completed?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+            <button class="btn btn-outline-success btn-sm" type="submit">Complete</button>
+          </form>
+          {% endif %}
+          <form method="post" action="{{ url_for('auth.delete_care_task', task_id=task.id) }}" onsubmit="return confirm('Delete this care task? This cannot be undone.');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+            <button class="btn btn-outline-danger btn-sm" type="submit">Delete</button>
+          </form>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="appointment-empty">No {{ title|lower }} care tasks.</p>
+    {% endif %}
+  </section>
+  {% endmacro %}
+
+  {% if not pets and not today_tasks and not upcoming_tasks and not completed_tasks %}
+  <p class="appointment-empty">No eligible pets yet. Your pets will appear here after an adoption is completed.</p>
+  {% endif %}
+  {{ task_section('Today', today_tasks, 'today-care-tasks-heading') }}
+  {{ task_section('Upcoming', upcoming_tasks, 'upcoming-care-tasks-heading') }}
+  {% if completed_tasks %}{{ task_section('Completed', completed_tasks, 'completed-care-tasks-heading') }}{% endif %}
+</div>
+{% endblock %}

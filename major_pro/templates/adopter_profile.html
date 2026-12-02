@@ -1,0 +1,280 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile | PawConnect{% endblock %}
+
+{% block content %}
+<div class="adopter-module-page">
+  <header class="adopter-module-heading shelter-profile-heading">
+    <div>
+      <p class="adopter-hub-eyebrow">MY PET HUB</p>
+      <h1>My Profile</h1>
+      <p>View and update your personal information.</p>
+    </div>
+    {% if not edit_mode %}
+    <a href="{{ url_for('auth.my_profile', edit=1) }}" class="btn btn-outline-primary">Edit Profile</a>
+    {% endif %}
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <div class="alert alert-{{ 'success' if category == 'success' else 'warning' if category == 'warning' else 'danger' }}" role="status">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  {% if errors %}
+  <div class="alert alert-danger" role="alert">
+    {% for error in errors %}<p class="mb-1">{{ error }}</p>{% endfor %}
+  </div>
+  {% endif %}
+
+  {% if edit_mode %}
+  <form method="post" class="shelter-profile-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+
+    <section class="shelter-profile-section" aria-labelledby="personal-information-heading">
+      <h2 id="personal-information-heading">Personal Information</h2>
+      <div class="shelter-profile-grid">
+        <div>
+          <label for="profile-name" class="form-label">Full name</label>
+          <input id="profile-name" name="name" class="form-control" maxlength="150" value="{{ form_values.name }}" required />
+        </div>
+        <div>
+          <label for="profile-gender" class="form-label">Gender</label>
+          <select id="profile-gender" name="gender" class="form-select" required>
+            <option value="">Select gender</option>
+            {% for gender in ('Male', 'Female', 'Other') %}
+            <option value="{{ gender }}" {% if form_values.gender == gender %}selected{% endif %}>{{ gender }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="profile-dob" class="form-label">Date of birth</label>
+          <input id="profile-dob" name="dob" type="date" max="{{ today }}" class="form-control" value="{{ form_values.dob }}" required />
+        </div>
+        <div>
+          <label for="profile-email" class="form-label">Email address</label>
+          <input id="profile-email" type="email" class="form-control" value="{{ account.email or '' }}" readonly />
+        </div>
+        <div>
+          <label for="profile-mobile" class="form-label">Mobile number</label>
+          <input id="profile-mobile" type="tel" class="form-control" value="{{ account.phone or '' }}" readonly />
+        </div>
+        {% if profile_photo %}
+        <div>
+          <span class="form-label d-block">Profile photo</span>
+          <img src="{{ profile_photo }}" class="adopter-profile-photo" alt="Profile photo for {{ account.name }}" />
+        </div>
+        {% endif %}
+      </div>
+      <p class="form-text mb-0 mt-2">Email and mobile are account contact identifiers and cannot be changed here.</p>
+    </section>
+
+    <section class="shelter-profile-section" aria-labelledby="address-information-heading">
+      <h2 id="address-information-heading">Address Information</h2>
+      <div class="shelter-profile-grid">
+        <div class="shelter-profile-wide">
+          <label for="profile-address" class="form-label">Address</label>
+          <textarea id="profile-address" name="address" class="form-control" rows="3" maxlength="500">{{ form_values.address }}</textarea>
+        </div>
+        <div>
+          <label for="profile-city" class="form-label">City</label>
+          <input id="profile-city" name="city" class="form-control" maxlength="100" value="{{ form_values.city }}" />
+        </div>
+        <div>
+          <label for="profile-state" class="form-label">State</label>
+          <input id="profile-state" name="state" class="form-control" maxlength="100" value="{{ form_values.state }}" />
+        </div>
+        <div>
+          <label for="profile-postal-code" class="form-label">Postal code</label>
+          <input id="profile-postal-code" name="pin_code" class="form-control" maxlength="30" value="{{ form_values.pin_code }}" />
+        </div>
+      </div>
+    </section>
+
+    <section class="shelter-profile-section" aria-labelledby="adoption-preferences-heading">
+      <h2 id="adoption-preferences-heading">Pet Adoption Preferences</h2>
+      <div class="shelter-profile-grid">
+        <div>
+          <label for="preferred-pet-type" class="form-label">Preferred pet type</label>
+          <select id="preferred-pet-type" name="pet_type" class="form-select" required>
+            <option value="">Select pet type</option>
+            {% for pet in pet_types %}
+            <option value="{{ pet.name }}" {% if form_values.pet_type == pet.name %}selected{% endif %}>{{ pet.label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="preferred-breed" class="form-label">Preferred breed</label>
+          <input id="preferred-breed" name="preferred_breed" class="form-control" maxlength="100" value="{{ form_values.preferred_breed }}" />
+        </div>
+        <div>
+          <label for="preferred-age" class="form-label">Preferred pet age</label>
+          <select id="preferred-age" name="preferred_age" class="form-select">
+            <option value="">No preference</option>
+            {% for age in ('baby', 'young', 'adult', 'senior') %}
+            <option value="{{ age }}" {% if form_values.preferred_age == age %}selected{% endif %}>{{ age|capitalize }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="preferred-gender" class="form-label">Preferred pet gender</label>
+          <select id="preferred-gender" name="preferred_gender" class="form-select">
+            <option value="">No preference</option>
+            <option value="male" {% if form_values.preferred_gender == 'male' %}selected{% endif %}>Male</option>
+            <option value="female" {% if form_values.preferred_gender == 'female' %}selected{% endif %}>Female</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section class="shelter-profile-section" aria-labelledby="lifestyle-heading">
+      <h2 id="lifestyle-heading">Lifestyle and Compatibility</h2>
+      <div class="shelter-profile-grid">
+        <div>
+          <label for="residence-type" class="form-label">Residence type</label>
+          <select id="residence-type" name="residence_type" class="form-select">
+            <option value="">Select</option>
+            <option value="apartment" {% if form_values.residence_type == 'apartment' %}selected{% endif %}>Apartment</option>
+            <option value="house" {% if form_values.residence_type == 'house' %}selected{% endif %}>House</option>
+          </select>
+        </div>
+        <div>
+          <label for="home-ownership" class="form-label">Home ownership</label>
+          <select id="home-ownership" name="ownership" class="form-select">
+            <option value="">Select</option>
+            <option value="own" {% if form_values.ownership == 'own' %}selected{% endif %}>Own</option>
+            <option value="rent" {% if form_values.ownership == 'rent' %}selected{% endif %}>Rent</option>
+          </select>
+        </div>
+        <div>
+          <label for="yard-access" class="form-label">Yard access</label>
+          <select id="yard-access" name="has_yard" class="form-select">
+            <option value="">Select</option>
+            <option value="yes" {% if form_values.has_yard == 'yes' %}selected{% endif %}>Yes</option>
+            <option value="no" {% if form_values.has_yard == 'no' %}selected{% endif %}>No</option>
+          </select>
+        </div>
+        <div>
+          <label for="family-members" class="form-label">Family members</label>
+          <input id="family-members" name="family_members" type="number" min="1" class="form-control" value="{{ form_values.family_members }}" />
+        </div>
+        <div>
+          <label for="children-at-home" class="form-label">Children at home</label>
+          <select id="children-at-home" name="has_children" class="form-select">
+            <option value="">Select</option>
+            <option value="yes" {% if form_values.has_children == 'yes' %}selected{% endif %}>Yes</option>
+            <option value="no" {% if form_values.has_children == 'no' %}selected{% endif %}>No</option>
+          </select>
+        </div>
+        <div>
+          <label for="other-pets" class="form-label">Other pets at home</label>
+          <select id="other-pets" name="other_pets" class="form-select">
+            <option value="">Select</option>
+            <option value="yes" {% if form_values.other_pets == 'yes' %}selected{% endif %}>Yes</option>
+            <option value="no" {% if form_values.other_pets == 'no' %}selected{% endif %}>No</option>
+          </select>
+        </div>
+        <div>
+          <label for="time-available" class="form-label">Time available for pet care</label>
+          <input id="time-available" name="time_available" class="form-control" maxlength="50" value="{{ form_values.time_available }}" />
+        </div>
+        <div>
+          <label for="activity-level" class="form-label">Activity level</label>
+          <select id="activity-level" name="activity_level" class="form-select">
+            <option value="">Select</option>
+            {% for level in ('low', 'moderate', 'high') %}
+            <option value="{{ level }}" {% if form_values.activity_level == level %}selected{% endif %}>{{ level|capitalize }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="pet-experience" class="form-label">Previous pet experience</label>
+          <select id="pet-experience" name="experience" class="form-select">
+            <option value="">Select</option>
+            <option value="beginner" {% if form_values.experience == 'beginner' %}selected{% endif %}>Beginner</option>
+            <option value="experienced" {% if form_values.experience == 'experienced' %}selected{% endif %}>Experienced</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section class="shelter-profile-section" aria-labelledby="account-information-heading">
+      <h2 id="account-information-heading">Account Information</h2>
+      <dl class="shelter-profile-details">
+        <div><dt>Account role</dt><dd>{{ account.selected_role }}</dd></div>
+        {% if verification_status %}<div><dt>Adoption guidelines</dt><dd>{{ verification_status }}</dd></div>{% endif %}
+      </dl>
+      <div class="mt-3">
+        <label for="password" class="form-label">New password <span class="text-muted">(optional)</span></label>
+        <input id="password" name="password" type="password" class="form-control" autocomplete="new-password" />
+        <div class="form-text">Leave blank to keep your current password.</div>
+      </div>
+    </section>
+
+    <div class="shelter-profile-actions">
+      <a href="{{ url_for('auth.my_profile') }}" class="btn btn-outline-secondary">Cancel</a>
+      <button type="submit" class="btn btn-primary">Save Changes</button>
+    </div>
+  </form>
+  {% else %}
+  <div class="shelter-profile-sections">
+    <section class="shelter-profile-section" aria-labelledby="personal-information-heading">
+      <h2 id="personal-information-heading">Personal Information</h2>
+      <dl class="shelter-profile-details">
+        {% if profile_photo %}<div class="shelter-profile-wide"><dt>Profile photo</dt><dd><img src="{{ profile_photo }}" class="adopter-profile-photo" alt="Profile photo for {{ account.name }}" /></dd></div>{% endif %}
+        <div><dt>Full name</dt><dd>{{ account.name or 'Not provided' }}</dd></div>
+        <div><dt>Email address</dt><dd>{{ account.email or 'Not provided' }}</dd></div>
+        <div><dt>Mobile number</dt><dd>{{ account.phone or 'Not provided' }}</dd></div>
+        <div><dt>Date of birth</dt><dd>{{ profile.dob or 'Not provided' }}</dd></div>
+        {% if profile.age is defined and profile.age != '' %}<div><dt>Age</dt><dd>{{ profile.age }}</dd></div>{% endif %}
+        <div><dt>Gender</dt><dd>{{ profile.gender or 'Not provided' }}</dd></div>
+      </dl>
+    </section>
+
+    <section class="shelter-profile-section" aria-labelledby="address-information-heading">
+      <h2 id="address-information-heading">Address Information</h2>
+      <dl class="shelter-profile-details">
+        <div><dt>Address</dt><dd>{{ profile.address or 'Not provided' }}</dd></div>
+        <div><dt>City</dt><dd>{{ profile.city or 'Not provided' }}</dd></div>
+        <div><dt>State</dt><dd>{{ profile.state or 'Not provided' }}</dd></div>
+        <div><dt>Postal code</dt><dd>{{ profile.pin_code or 'Not provided' }}</dd></div>
+      </dl>
+    </section>
+
+    <section class="shelter-profile-section" aria-labelledby="adoption-preferences-heading">
+      <h2 id="adoption-preferences-heading">Pet Adoption Preferences</h2>
+      <dl class="shelter-profile-details">
+        <div><dt>Preferred pet type</dt><dd>{{ preferences.pet_type|capitalize if preferences.pet_type else 'Not provided' }}</dd></div>
+        <div><dt>Preferred breed</dt><dd>{{ preferences.preferred_breed or 'Not provided' }}</dd></div>
+        <div><dt>Preferred age</dt><dd>{{ preferences.preferred_age|capitalize if preferences.preferred_age else 'Not provided' }}</dd></div>
+        <div><dt>Preferred pet gender</dt><dd>{{ preferences.preferred_gender|capitalize if preferences.preferred_gender else 'Not provided' }}</dd></div>
+      </dl>
+    </section>
+
+    <section class="shelter-profile-section" aria-labelledby="lifestyle-heading">
+      <h2 id="lifestyle-heading">Lifestyle and Compatibility</h2>
+      <dl class="shelter-profile-details">
+        <div><dt>Residence type</dt><dd>{{ lifestyle.residence_type|capitalize if lifestyle.residence_type else 'Not provided' }}</dd></div>
+        <div><dt>Home ownership</dt><dd>{{ lifestyle.ownership|capitalize if lifestyle.ownership else 'Not provided' }}</dd></div>
+        <div><dt>Yard access</dt><dd>{{ lifestyle.has_yard|capitalize if lifestyle.has_yard else 'Not provided' }}</dd></div>
+        {% if lifestyle.family_members is defined and lifestyle.family_members != '' %}<div><dt>Family members</dt><dd>{{ lifestyle.family_members }}</dd></div>{% endif %}
+        <div><dt>Children at home</dt><dd>{{ lifestyle.has_children|capitalize if lifestyle.has_children else 'Not provided' }}</dd></div>
+        <div><dt>Other pets at home</dt><dd>{{ lifestyle.other_pets|capitalize if lifestyle.other_pets else 'Not provided' }}</dd></div>
+        <div><dt>Time available for pet care</dt><dd>{{ lifestyle.time_available or 'Not provided' }}</dd></div>
+        <div><dt>Activity level</dt><dd>{{ lifestyle.activity_level|capitalize if lifestyle.activity_level else 'Not provided' }}</dd></div>
+        <div><dt>Previous pet experience</dt><dd>{{ lifestyle.experience|capitalize if lifestyle.experience else 'Not provided' }}</dd></div>
+      </dl>
+    </section>
+
+    <section class="shelter-profile-section" aria-labelledby="account-information-heading">
+      <h2 id="account-information-heading">Account Information</h2>
+      <dl class="shelter-profile-details">
+        <div><dt>Account role</dt><dd>{{ account.selected_role }}</dd></div>
+        {% if verification_status %}<div><dt>Adoption guidelines</dt><dd>{{ verification_status }}</dd></div>{% endif %}
+      </dl>
+      <a href="{{ url_for('auth.my_profile', edit=1, _anchor='password') }}">Change password</a>
+    </section>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

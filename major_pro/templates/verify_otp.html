@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center py-5">
+  <div class="col-md-6">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="card-title mb-4 text-center">Verify OTP</h2>
+        <p class="text-center mb-4">
+          Hello <strong>{{ name }}</strong>, we sent an OTP to <strong>{{ phone }}</strong>.
+        </p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ 'danger' if category == 'error' else category }}" role="alert">
+                {{ message }}
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <form method="post" action="{{ url_for('auth.verify_otp') }}">
+          <div class="mb-3">
+            <label for="otp" class="form-label">Enter OTP</label>
+            <input
+              type="text"
+              class="form-control"
+              id="otp"
+              name="otp"
+              placeholder="6-digit OTP"
+              required
+            />
+          </div>
+          <button type="submit" class="btn btn-success w-100">Login</button>
+        </form>
+
+        <div class="mt-4 text-muted small">
+          For demo purposes the OTP is printed in the server console.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

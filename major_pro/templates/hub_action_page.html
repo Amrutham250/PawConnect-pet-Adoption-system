@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="hub-action-page py-5">
+  <div class="card shadow-sm p-4">
+    <div class="d-flex align-items-center gap-3 mb-4">
+      <div class="icon-pill" style="font-size:1.5rem;">{{ page_icon }}</div>
+      <div>
+        <p class="text-uppercase text-primary small fw-semibold mb-2">{{ page_title }}</p>
+        <h2 class="mb-0">{{ page_subtitle }}</h2>
+      </div>
+    </div>
+    <p class="text-muted mb-4">{{ page_description }}</p>
+    {% if page_title == 'My Pets' %}
+      {% if pets %}
+      <div class="row g-3">
+        {% for pet in pets %}
+        <div class="col-12 col-sm-6 col-lg-4">
+          <article class="card h-100 shadow-sm border-0" id="pet-{{ pet.id }}">
+            {% if pet.image_exists %}
+            <img src="{{ url_for('static', filename=pet.image_path) }}" class="card-img-top" alt="Photo of {{ pet.name }}" style="height: 220px; object-fit: cover;" />
+            {% endif %}
+            <div class="card-body">
+              <h3 class="h5 card-title">{{ pet.name }}</h3>
+              <p class="text-muted">{{ pet.pet_type|capitalize }} · Adoption {{ pet.status|lower }}</p>
+              <p class="card-text">{{ pet.description }}</p>
+              <p class="small text-muted mb-0">Request ID: PC-{{ "%06d"|format(pet.adoption_request_id) }}</p>
+            </div>
+          </article>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="border rounded-3 p-4 bg-light">
+        <p class="mb-0">You have no completed adoptions yet.</p>
+      </div>
+      {% endif %}
+    {% else %}
+    <div class="border rounded-3 p-4 bg-light">
+      <h5 class="mb-3">Coming soon</h5>
+      <p class="mb-0">This page is a placeholder for the {{ page_title.lower() }} feature. The section will be connected to your application workflow as the project expands.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

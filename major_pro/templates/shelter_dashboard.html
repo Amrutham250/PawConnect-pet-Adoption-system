@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Shelter Hub{% endblock %}
+
+{% block header_content %}
+<div class="shelter-hub-header">
+  <a class="navbar-brand d-flex align-items-center" href="{{ url_for('auth.shelter_dashboard') }}">
+    <img src="{{ url_for('static', filename='images/logo.png') }}" alt="PawConnect logo" class="rounded me-2" width="42" height="42" />
+    <span class="fs-5 fw-bold text-primary">PawConnect</span>
+  </a>
+  <div class="shelter-hub-header__actions">
+    <span class="small-pill shelter-hub-account" aria-label="Logged-in shelter">{{ shelter_name }}</span>
+    <a href="{{ url_for('auth.logout') }}" class="btn btn-outline-secondary">Logout</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="shelter-hub-layout">
+  <aside class="shelter-hub-sidebar" aria-label="Shelter navigation">
+    <nav class="shelter-hub-nav">
+      {% for item in nav_items %}
+      <a href="{{ item.url }}" class="shelter-hub-nav__link{% if active_page == item.key %} is-active{% endif %}"{% if active_page == item.key %} aria-current="page"{% endif %}>
+        <span class="shelter-hub-nav__icon" aria-hidden="true">{{ item.icon }}</span>
+        <span>{{ item.title }}</span>
+        {% if item.key == 'notifications' and unread_notification_count %}
+        <span class="shelter-hub-nav__badge" aria-label="{{ unread_notification_count }} unread notifications">{{ unread_notification_count }}</span>
+        {% endif %}
+      </a>
+      {% endfor %}
+    </nav>
+  </aside>
+
+  <section class="shelter-hub-main" style="--shelter-dashboard-background-image: url('{{ url_for('static', filename='images/shelter-dashboard-bg.png') }}')">
+    {% block shelter_main %}
+    {% if active_page == 'dashboard' %}
+    <header class="shelter-hub-intro">
+      <p class="shelter-hub-eyebrow">Shelter Hub</p>
+      <h1>Welcome to Shelter Hub</h1>
+      <p>Manage your pets and adoption activities.</p>
+    </header>
+    <div class="shelter-hub-welcome" role="note">
+      <span class="shelter-hub-section-icon" aria-hidden="true">🐾</span>
+      <div>
+        <h2>Everything your shelter needs, in one place</h2>
+        <p>Manage pet listings, review adoption requests, and keep adoption activities organized here.</p>
+      </div>
+    </div>
+    {% else %}
+    <header class="shelter-hub-intro">
+      <p class="shelter-hub-eyebrow">Shelter Hub</p>
+      <h1>{{ page.title }}</h1>
+      <p>This section is not implemented yet.</p>
+    </header>
+    <div class="shelter-hub-placeholder">
+      <span class="shelter-hub-section-icon" aria-hidden="true">{{ page.icon }}</span>
+      <p>{{ page.title }} will be available in a future project stage.</p>
+      <a href="{{ url_for('auth.shelter_dashboard') }}">Return to Dashboard</a>
+    </div>
+    {% endif %}
+    {% endblock %}
+  </section>
+</div>
+{% endblock %}

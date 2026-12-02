@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="admin-dashboard">
+  <aside class="admin-dashboard__sidebar" aria-label="Admin navigation">
+    <div class="admin-sidebar-group">
+      <h2 class="admin-sidebar-heading">Users</h2>
+      <nav class="admin-sidebar-links" aria-label="User pages">
+        <a href="{{ url_for('auth.admin_adopters') }}" class="admin-sidebar-link"><span aria-hidden="true">&#9673;</span>Adopter</a>
+        <a href="{{ url_for('auth.admin_shelters') }}" class="admin-sidebar-link"><span aria-hidden="true">&#8962;</span>Shelter</a>
+        <a href="{{ url_for('auth.admin_veterinarians') }}" class="admin-sidebar-link"><span aria-hidden="true">&#10010;</span>Veterinarian</a>
+      </nav>
+    </div>
+
+    <div class="admin-sidebar-group">
+      <h2 class="admin-sidebar-heading">Analytics</h2>
+      <nav class="admin-sidebar-links" aria-label="Analytics pages">
+        <a href="{{ url_for('auth.admin_analytics_users', status='active') }}" class="admin-sidebar-link"><span aria-hidden="true">&#9675;</span>Users</a>
+      </nav>
+    </div>
+  </aside>
+
+  <main class="admin-dashboard__main">
+    <h1>PawConnect Control Center</h1>
+  </main>
+</div>
+{% endblock %}

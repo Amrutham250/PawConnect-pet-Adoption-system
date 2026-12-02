@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="admin-dashboard admin-list-page">
+  <aside class="admin-dashboard__sidebar" aria-label="Admin navigation">
+    <div class="admin-sidebar-group">
+      <h2 class="admin-sidebar-heading">Users</h2>
+      <nav class="admin-sidebar-links" aria-label="User pages">
+        <a href="{{ url_for('auth.admin_adopters') }}" class="admin-sidebar-link is-active"><span aria-hidden="true">&#9673;</span>Adopter</a>
+        <a href="{{ url_for('auth.admin_shelters') }}" class="admin-sidebar-link"><span aria-hidden="true">&#8962;</span>Shelter</a>
+        <a href="{{ url_for('auth.admin_veterinarians') }}" class="admin-sidebar-link"><span aria-hidden="true">&#10010;</span>Veterinarian</a>
+      </nav>
+    </div>
+
+    <div class="admin-sidebar-group">
+      <h2 class="admin-sidebar-heading">Analytics</h2>
+      <nav class="admin-sidebar-links" aria-label="Analytics pages">
+        <a href="{{ url_for('auth.admin_analytics_users', status='active') }}" class="admin-sidebar-link"><span aria-hidden="true">&#9675;</span>Users</a>
+      </nav>
+    </div>
+  </aside>
+
+  <main class="admin-dashboard__main admin-adopters-main">
+    <h1>List of Adopters</h1>
+    <div class="adopter-list">
+      {% for adopter in adopters %}
+      <article class="adopter-card">
+        <div class="adopter-card__heading">
+          <span class="adopter-card__icon" aria-hidden="true">&#9673;</span>
+          <h2>{{ adopter.name }}</h2>
+          <span class="adopter-status">{{ adopter.status }}</span>
+        </div>
+
+        <div class="adopter-details">
+          <p><strong>Age:</strong> {{ adopter.age }}</p>
+          <p><strong>Gender:</strong> {{ adopter.gender }}</p>
+          <p><strong>Email:</strong> {{ adopter.email }}</p>
+          <p><strong>Mobile:</strong> {{ adopter.mobile }}</p>
+          <p><strong>Location:</strong> {{ adopter.location }}</p>
+        </div>
+
+        {% if adopter.adopted_pet %}
+        <div class="adopted-pet">
+          <h3>Adopted Pet</h3>
+          <div class="adopter-details">
+            <p><strong>Name:</strong> {{ adopter.adopted_pet.name or 'Not provided' }}</p>
+            <p><strong>Type:</strong> {{ adopter.adopted_pet.type or 'Not provided' }}</p>
+            <p><strong>Age:</strong> {{ adopter.adopted_pet.age or 'Not provided' }}</p>
+            <p><strong>Health:</strong> {{ adopter.adopted_pet.health or adopter.adopted_pet.vaccination_status or 'Not provided' }}</p>
+          </div>
+        </div>
+        {% endif %}
+      </article>
+      {% else %}
+      <p class="adopter-empty">No registered adopters found.</p>
+      {% endfor %}
+    </div>
+  </main>
+</div>
+{% endblock %}

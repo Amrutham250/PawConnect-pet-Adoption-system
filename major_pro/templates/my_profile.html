@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center py-5">
+  <div class="col-md-8">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <div>
+            <h2 class="card-title">My Profile</h2>
+            <p class="text-muted mb-0">Manage your personal details and adoption preferences.</p>
+          </div>
+          <a href="{{ url_for('auth.my_pet_hub') }}" class="btn btn-outline-secondary">Back to Hub</a>
+        </div>
+
+        <form method="post" action="{{ url_for('auth.my_profile') }}">
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="name" class="form-label">Name</label>
+              <input type="text" class="form-control" id="name" name="name" value="{{ profile.name or user.name }}" required />
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="email" class="form-label">Email</label>
+              <input type="email" class="form-control" id="email" name="email" value="{{ profile.email or '' }}" required />
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="mobile" class="form-label">Mobile Number</label>
+              <input type="tel" class="form-control" id="mobile" name="mobile" value="{{ profile.mobile or '' }}" required />
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="dob" class="form-label">Date of Birth</label>
+              <input type="date" class="form-control" id="dob" name="dob" value="{{ profile.dob or '' }}" />
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="age" class="form-label">Age</label>
+              <input type="text" class="form-control" id="age" name="age" value="{{ profile.age or '' }}" readonly />
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="gender" class="form-label">Gender</label>
+              <select class="form-select" id="gender" name="gender">
+                <option value="">Select gender</option>
+                <option value="Male" {% if profile.gender == 'Male' %}selected{% endif %}>Male</option>
+                <option value="Female" {% if profile.gender == 'Female' %}selected{% endif %}>Female</option>
+                <option value="Other" {% if profile.gender == 'Other' %}selected{% endif %}>Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="address" class="form-label">Address</label>
+            <input type="text" class="form-control" id="address" name="address" value="{{ profile.address or '' }}" />
+          </div>
+
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="city" class="form-label">City</label>
+              <input type="text" class="form-control" id="city" name="city" value="{{ profile.city or '' }}" />
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="state" class="form-label">State</label>
+              <input type="text" class="form-control" id="state" name="state" value="{{ profile.state or '' }}" />
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="pin_code" class="form-label">Pin Code</label>
+              <input type="text" class="form-control" id="pin_code" name="pin_code" value="{{ profile.pin_code or '' }}" />
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="password" class="form-label">New Password</label>
+              <input type="password" class="form-control" id="password" name="password" placeholder="Leave blank to keep current password" />
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="preferred_breed" class="form-label">Preferred Breed</label>
+              <input type="text" class="form-control" id="preferred_breed" name="preferred_breed" value="{{ profile.adoption_preferences.preferred_breed if profile.adoption_preferences else '' }}" />
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="preferred_age" class="form-label">Preferred Age</label>
+              <input type="text" class="form-control" id="preferred_age" name="preferred_age" value="{{ profile.adoption_preferences.preferred_age if profile.adoption_preferences else '' }}" />
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="status" class="form-label">Selected Role</label>
+            <input type="text" class="form-control" id="status" value="{{ profile.selected_role or '' }}" readonly />
+          </div>
+
+          <div class="d-flex gap-2">
+            <a href="{{ url_for('auth.my_pet_hub') }}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary ms-auto">Save Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const dob = document.getElementById('dob');
+  const age = document.getElementById('age');
+  function calculateAge(dateString){
+    if(!dateString) return '';
+    const today = new Date();
+    const birth = new Date(dateString);
+    let years = today.getFullYear() - birth.getFullYear();
+    const m = today.getMonth() - birth.getMonth();
+    if(m < 0 || (m === 0 && today.getDate() < birth.getDate())) years--;
+    return years >= 0 ? years : '';
+  }
+  dob.addEventListener('change', function(){
+    age.value = calculateAge(this.value);
+  });
+})();
+</script>
+{% endblock %}

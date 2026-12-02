@@ -1,0 +1,144 @@
+{% extends "shelter_dashboard.html" %}
+
+{% block title %}Adoption Requests | PawConnect{% endblock %}
+
+{% block shelter_main %}
+{% if request_item %}
+<header class="shelter-hub-intro">
+  <p class="shelter-hub-eyebrow">Adoption Request</p>
+  <h1>Request Details</h1>
+  <p>Review the request and the information submitted by the adopter.</p>
+</header>
+{% else %}
+<header class="shelter-hub-intro">
+  <p class="shelter-hub-eyebrow">Shelter Hub</p>
+  <h1>Adoption Requests</h1>
+  <p>Review and respond to requests for pets listed by your shelter.</p>
+</header>
+{% endif %}
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for category, message in messages %}
+  <div class="alert alert-{{ 'success' if category == 'success' else 'warning' if category == 'warning' else 'danger' }}" role="status">{{ message }}</div>
+  {% endfor %}
+{% endwith %}
+
+{% if request_item %}
+<a href="{{ url_for('adoption.shelter_requests') }}" class="btn btn-outline-secondary mb-3">Back to Adoption Requests</a>
+<div class="shelter-request-detail">
+  <article class="shelter-request-panel">
+    {% if request_item.image_exists %}
+    <img src="{{ url_for('static', filename=request_item.image_path) }}" class="shelter-request-detail__photo" alt="Photo of {{ request_item.pet_name }}" />
+    {% endif %}
+    <div class="shelter-request-panel__body">
+      <p class="shelter-hub-eyebrow">Pet</p>
+      <h2>{{ request_item.pet_name }} <span class="shelter-request-pet-type">{{ request_item.pet_type|capitalize }}</span></h2>
+      <p class="shelter-request-description">{{ request_item.pet_description }}</p>
+      <dl class="shelter-request-facts">
+        <div><dt>Pet availability</dt><dd>{{ request_item.pet_status }}</dd></div>
+        <div><dt>Request ID</dt><dd>PC-{{ "%06d"|format(request_item.id) }}</dd></div>
+        <div><dt>Request date</dt><dd>{{ request_item.requested_at }} UTC</dd></div>
+        <div><dt>Current status</dt><dd><span class="shelter-request-status">{{ request_item.status }}</span></dd></div>
+      </dl>
+    </div>
+  </article>
+
+  <section class="shelter-request-panel shelter-request-adopter" aria-labelledby="request-adopter-heading">
+    <div class="shelter-request-panel__body">
+      <p class="shelter-hub-eyebrow">Applicant</p>
+      <h2 id="request-adopter-heading">{{ request_item.adopter_name }}</h2>
+      {% if request_item.adopter_email or request_item.adopter_phone %}
+      <dl class="shelter-request-facts">
+        {% if request_item.adopter_email %}<div><dt>Email</dt><dd><a href="mailto:{{ request_item.adopter_email }}">{{ request_item.adopter_email }}</a></dd></div>{% endif %}
+        {% if request_item.adopter_phone %}<div><dt>Phone</dt><dd><a href="tel:{{ request_item.adopter_phone }}">{{ request_item.adopter_phone }}</a></dd></div>{% endif %}
+      </dl>
+      {% endif %}
+      <h3>Adoption information</h3>
+      {% if request_item.adoption_details %}
+      <dl class="shelter-request-facts">
+        {% for detail in request_item.adoption_details %}
+        <div><dt>{{ detail.label }}</dt><dd>{{ detail.value }}</dd></div>
+        {% endfor %}
+      </dl>
+      {% else %}
+      <p class="text-muted mb-0">No additional adoption preferences were submitted.</p>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% if request_item.status == 'Pending' %}
+<div class="shelter-request-actions">
+  <form method="post" action="{{ url_for('adoption.shelter_requests') }}" onsubmit="return confirm('Approve this adoption request? Other pending requests for this pet will be rejected.');">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+    <input type="hidden" name="request_id" value="{{ request_item.id }}" />
+    <input type="hidden" name="status" value="Approved" />
+    <button type="submit" class="btn btn-primary">Approve Request</button>
+  </form>
+  <form method="post" action="{{ url_for('adoption.shelter_requests') }}" onsubmit="return confirm('Reject this adoption request?');">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+    <input type="hidden" name="request_id" value="{{ request_item.id }}" />
+    <input type="hidden" name="status" value="Rejected" />
+    <button type="submit" class="btn btn-outline-secondary">Reject Request</button>
+  </form>
+</div>
+{% elif request_item.status == 'Approved' %}
+<form method="post" action="{{ url_for('adoption.shelter_requests') }}" onsubmit="return confirm('Mark this adoption as completed?');">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+  <input type="hidden" name="request_id" value="{{ request_item.id }}" />
+  <input type="hidden" name="status" value="Completed" />
+  <button type="submit" class="btn btn-primary">Mark Completed</button>
+</form>
+{% endif %}
+{% else %}
+{% if requests %}
+<div class="shelter-request-list">
+  {% for item in requests %}
+  <article class="shelter-request-card">
+    {% if item.image_exists %}
+    <img src="{{ url_for('static', filename=item.image_path) }}" class="shelter-request-card__photo" alt="Photo of {{ item.pet_name }}" />
+    {% endif %}
+    <div class="shelter-request-card__body">
+      <div class="shelter-request-card__heading">
+        <div>
+          <h2>{{ item.pet_name }}</h2>
+          <p>{{ item.pet_type|capitalize }} · Request from {{ item.adopter_name }}</p>
+        </div>
+        <span class="shelter-request-status">{{ item.status }}</span>
+      </div>
+      <dl class="shelter-request-facts">
+        <div><dt>Request ID</dt><dd>PC-{{ "%06d"|format(item.id) }}</dd></div>
+        <div><dt>Request date</dt><dd>{{ item.requested_at }} UTC</dd></div>
+      </dl>
+      <div class="shelter-request-card__actions">
+        <a href="{{ url_for('adoption.shelter_request_detail', request_id=item.id) }}" class="btn btn-outline-primary btn-sm">View details</a>
+        {% if item.status == 'Pending' %}
+        <form method="post" action="{{ url_for('adoption.shelter_requests') }}" onsubmit="return confirm('Approve this adoption request? Other pending requests for this pet will be rejected.');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <input type="hidden" name="request_id" value="{{ item.id }}" />
+          <input type="hidden" name="status" value="Approved" />
+          <button type="submit" class="btn btn-primary btn-sm">Approve</button>
+        </form>
+        <form method="post" action="{{ url_for('adoption.shelter_requests') }}" onsubmit="return confirm('Reject this adoption request?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <input type="hidden" name="request_id" value="{{ item.id }}" />
+          <input type="hidden" name="status" value="Rejected" />
+          <button type="submit" class="btn btn-outline-secondary btn-sm">Reject</button>
+        </form>
+        {% elif item.status == 'Approved' %}
+        <form method="post" action="{{ url_for('adoption.shelter_requests') }}" onsubmit="return confirm('Mark this adoption as completed?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <input type="hidden" name="request_id" value="{{ item.id }}" />
+          <input type="hidden" name="status" value="Completed" />
+          <button type="submit" class="btn btn-outline-primary btn-sm">Mark Completed</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<p class="shelter-requests-empty">No adoption requests yet.</p>
+{% endif %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="admin-dashboard admin-list-page active-users-page">
+  <aside class="admin-dashboard__sidebar" aria-label="Admin navigation">
+    <div class="admin-sidebar-group">
+      <h2 class="admin-sidebar-heading">Users</h2>
+      <nav class="admin-sidebar-links" aria-label="User pages">
+        <a href="{{ url_for('auth.admin_adopters') }}" class="admin-sidebar-link"><span aria-hidden="true">&#9673;</span>Adopter</a>
+        <a href="{{ url_for('auth.admin_shelters') }}" class="admin-sidebar-link"><span aria-hidden="true">&#8962;</span>Shelter</a>
+        <a href="{{ url_for('auth.admin_veterinarians') }}" class="admin-sidebar-link"><span aria-hidden="true">&#10010;</span>Veterinarian</a>
+      </nav>
+    </div>
+
+    <div class="admin-sidebar-group">
+      <h2 class="admin-sidebar-heading">Analytics</h2>
+      <nav class="admin-sidebar-links" aria-label="Analytics pages">
+        <a href="{{ url_for('auth.admin_analytics_users', status='active') }}" class="admin-sidebar-link is-active" aria-current="page"><span aria-hidden="true">&#9675;</span>Users</a>
+      </nav>
+    </div>
+  </aside>
+
+  <main class="admin-dashboard__main admin-adopters-main active-users-main">
+    <header class="active-users-heading">
+      <div>
+        <p class="active-users-eyebrow">PAWCONNECT ADMIN</p>
+        <h1>Active Users</h1>
+        <p>Browse active adopter, shelter, and veterinarian accounts.</p>
+      </div>
+      <span class="active-users-total" aria-label="Total active users">{{ total }} active</span>
+    </header>
+
+    <section class="active-user-summary" aria-label="Active user totals">
+      {% for key, label in [('adopter', 'Active Adopters'), ('shelter', 'Active Shelters'), ('veterinarian', 'Active Veterinarians')] %}
+      <article class="active-user-summary-card">
+        <span>{{ label }}</span>
+        <strong>{{ counts[key] }}</strong>
+      </article>
+      {% endfor %}
+    </section>
+
+    <section class="active-user-tools" aria-label="Search and filter active users">
+      <label class="visually-hidden" for="active-user-search">Search active users by name</label>
+      <input id="active-user-search" type="search" class="form-control" placeholder="Search users by name" autocomplete="off" />
+      <div class="active-user-filters" role="group" aria-label="Filter by role">
+        <button type="button" class="active-user-filter is-selected" data-role-filter="all" aria-pressed="true">All</button>
+        <button type="button" class="active-user-filter" data-role-filter="adopter" aria-pressed="false">Adopters</button>
+        <button type="button" class="active-user-filter" data-role-filter="shelter" aria-pressed="false">Shelters</button>
+        <button type="button" class="active-user-filter" data-role-filter="veterinarian" aria-pressed="false">Veterinarians</button>
+      </div>
+    </section>
+
+    <section class="active-user-results" aria-label="Active users">
+      <div class="active-user-grid" id="active-user-grid">
+        {% for active_user in active_users %}
+        <article class="active-user-card" data-role="{{ active_user.role }}" data-user-name="{{ active_user.name|lower }}">
+          <div class="active-user-card-heading">
+            <h2>{{ active_user.name }}</h2>
+            <span class="active-user-role">{{ active_user.role_label }}</span>
+          </div>
+          {% if active_user.details %}
+          <dl>
+            {% for detail in active_user.details %}
+            <div><dt>{{ detail.label }}</dt><dd>{{ detail.value }}</dd></div>
+            {% endfor %}
+          </dl>
+          {% else %}
+          <p class="active-user-empty-detail">No additional profile details.</p>
+          {% endif %}
+        </article>
+        {% endfor %}
+      </div>
+      <p class="active-user-no-results" id="active-user-no-results" {% if active_users %}hidden{% endif %}>No active users match this search.</p>
+    </section>
+
+    <section class="active-users-chart-panel" aria-labelledby="active-users-chart-heading">
+      <div>
+        <h2 id="active-users-chart-heading">Active users by role</h2>
+        <p>Distribution of {{ total }} active accounts.</p>
+      </div>
+      <div class="analytics-chart-block">
+        <div class="analytics-chart" role="img" aria-label="Active users by role: {{ counts.adopter }} adopters, {{ counts.shelter }} shelters, {{ counts.veterinarian }} veterinarians" style="background: {{ pie_gradient }};"></div>
+        <div class="analytics-chart-labels">
+          {% for key, label in [('adopter', 'Adopters'), ('shelter', 'Shelters'), ('veterinarian', 'Veterinarians')] %}
+          <div class="chart-legend-item">
+            <span class="legend-color" style="background: {{ ['#7cc8a1', '#7db9e8', '#dfeefb'][loop.index0] }};"></span>
+            <span>{{ label }}: {{ counts[key] }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const search = document.getElementById('active-user-search');
+  const cards = [...document.querySelectorAll('.active-user-card')];
+  const filters = [...document.querySelectorAll('[data-role-filter]')];
+  const noResults = document.getElementById('active-user-no-results');
+  let selectedRole = 'all';
+
+  const applyFilters = () => {
+    const query = (search.value || '').trim().toLocaleLowerCase();
+    let visibleCount = 0;
+    cards.forEach((card) => {
+      const matchesRole = selectedRole === 'all' || card.dataset.role === selectedRole;
+      const matchesName = card.dataset.userName.includes(query);
+      card.hidden = !(matchesRole && matchesName);
+      if (!card.hidden) visibleCount += 1;
+    });
+    noResults.hidden = visibleCount > 0;
+  };
+
+  search.addEventListener('input', applyFilters);
+  filters.forEach((button) => {
+    button.addEventListener('click', () => {
+      selectedRole = button.dataset.roleFilter;
+      filters.forEach((filter) => {
+        const selected = filter === button;
+        filter.classList.toggle('is-selected', selected);
+        filter.setAttribute('aria-pressed', String(selected));
+      });
+      applyFilters();
+    });
+  });
+})();
+</script>
+{% endblock %}

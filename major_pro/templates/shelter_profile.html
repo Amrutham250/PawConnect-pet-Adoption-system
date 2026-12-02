@@ -1,0 +1,188 @@
+{% extends "shelter_dashboard.html" %}
+
+{% block title %}My Profile | PawConnect{% endblock %}
+
+{% block shelter_main %}
+<header class="shelter-hub-intro shelter-profile-heading">
+  <div>
+    <p class="shelter-hub-eyebrow">Shelter Hub</p>
+    <h1>My Profile</h1>
+    <p>View and update your shelter information.</p>
+  </div>
+  {% if not edit_mode %}
+  <a href="{{ url_for('auth.shelter_profile', edit=1) }}" class="btn btn-outline-primary">Edit Profile</a>
+  {% endif %}
+</header>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for category, message in messages %}
+  <div class="alert alert-{{ 'success' if category == 'success' else 'warning' if category == 'warning' else 'danger' }}" role="status">{{ message }}</div>
+  {% endfor %}
+{% endwith %}
+
+{% if errors %}
+<div class="alert alert-danger" role="alert">
+  {% for error in errors %}<p class="mb-1">{{ error }}</p>{% endfor %}
+</div>
+{% endif %}
+
+{% if edit_mode %}
+<form method="post" class="shelter-profile-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+
+  <section class="shelter-profile-section" aria-labelledby="shelter-information-heading">
+    <h2 id="shelter-information-heading">Shelter Information</h2>
+    <div class="shelter-profile-grid">
+      <div>
+        <label for="shelter-name" class="form-label">Shelter name</label>
+        <input id="shelter-name" name="shelter_name" class="form-control" maxlength="150" value="{{ form_values.shelter_name }}" required />
+      </div>
+      <div>
+        <label for="shelter-type" class="form-label">Shelter type</label>
+        <select id="shelter-type" name="shelter_type" class="form-select" required>
+          <option value="">Select shelter type</option>
+          {% for shelter_type in shelter_types %}
+          <option value="{{ shelter_type }}" {% if form_values.shelter_type == shelter_type %}selected{% endif %}>{{ shelter_type }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="form-label" for="organization-id">Registration / Organization ID</label>
+        <input id="organization-id" class="form-control" value="{{ profile.organization_id or 'Not provided' }}" readonly />
+        <div class="form-text">Registration identifiers cannot be changed here.</div>
+      </div>
+      <div>
+        <label for="pets-housed" class="form-label">Pets currently housed</label>
+        <input id="pets-housed" name="pets_housed" type="number" min="0" step="1" class="form-control" value="{{ form_values.pets_housed }}" required />
+      </div>
+      <fieldset class="shelter-profile-wide">
+        <legend class="form-label">Pet types</legend>
+        <div class="shelter-profile-pet-types">
+          {% for pet_type in pet_type_options %}
+          <label><input type="checkbox" name="pet_types" value="{{ pet_type }}" {% if pet_type in form_values.pet_types %}checked{% endif %} /> {{ pet_type }}</label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <fieldset class="shelter-profile-wide">
+        <legend class="form-label">Current pet counts</legend>
+        <div class="shelter-profile-grid shelter-profile-grid--counts">
+          {% for field in count_fields %}
+          <div>
+            <label for="pet-count-{{ field }}" class="form-label">{{ field|capitalize }}</label>
+            <input id="pet-count-{{ field }}" name="{{ field }}" type="number" min="0" step="1" class="form-control" value="{{ form_values.pet_counts.get(field, '') }}" required />
+          </div>
+          {% endfor %}
+        </div>
+      </fieldset>
+    </div>
+  </section>
+
+  <section class="shelter-profile-section" aria-labelledby="shelter-contact-heading">
+    <h2 id="shelter-contact-heading">Contact Information</h2>
+    <div class="shelter-profile-grid">
+      <div>
+        <label for="contact-person" class="form-label">Contact person's name</label>
+        <input id="contact-person" name="contact_person" class="form-control" maxlength="150" value="{{ form_values.contact_person }}" required />
+      </div>
+      <div>
+        <label class="form-label" for="contact-email">Email address</label>
+        <input id="contact-email" type="email" class="form-control" value="{{ profile.email or account.email or '' }}" readonly />
+      </div>
+      <div>
+        <label class="form-label" for="contact-mobile">Mobile number</label>
+        <input id="contact-mobile" type="tel" class="form-control" value="{{ profile.mobile or account.phone or '' }}" readonly />
+      </div>
+      <div>
+        <label for="alternate-contact" class="form-label">Alternate contact number</label>
+        <input id="alternate-contact" name="alternate_contact" type="tel" maxlength="50" class="form-control" value="{{ form_values.alternate_contact }}" />
+      </div>
+    </div>
+    <p class="form-text mb-0 mt-2">Email and mobile are account contact identifiers and cannot be changed from this page.</p>
+  </section>
+
+  <section class="shelter-profile-section" aria-labelledby="shelter-address-heading">
+    <h2 id="shelter-address-heading">Address and Location</h2>
+    <div class="shelter-profile-grid">
+      <div class="shelter-profile-wide">
+        <label for="shelter-address" class="form-label">Full address</label>
+        <textarea id="shelter-address" name="address" class="form-control" rows="3" required>{{ form_values.address }}</textarea>
+      </div>
+      <div>
+        <label for="shelter-city" class="form-label">City</label>
+        <input id="shelter-city" name="city" class="form-control" value="{{ form_values.city }}" required />
+      </div>
+      <div>
+        <label for="shelter-state" class="form-label">State</label>
+        <input id="shelter-state" name="state" class="form-control" value="{{ form_values.state }}" required />
+      </div>
+      <div>
+        <label for="shelter-pin" class="form-label">PIN code</label>
+        <input id="shelter-pin" name="pin_code" inputmode="numeric" class="form-control" value="{{ form_values.pin_code }}" required />
+      </div>
+      <div>
+        <label for="shelter-location" class="form-label">Google Maps / location link</label>
+        <input id="shelter-location" name="location_link" type="url" class="form-control" value="{{ form_values.location_link }}" />
+      </div>
+    </div>
+  </section>
+
+  <section class="shelter-profile-section" aria-labelledby="shelter-account-heading">
+    <h2 id="shelter-account-heading">Account Information</h2>
+    <dl class="shelter-profile-account">
+      <div><dt>Account name</dt><dd>{{ account.name }}</dd></div>
+      <div><dt>Account role</dt><dd>{{ account.selected_role }}</dd></div>
+    </dl>
+    <a href="{{ url_for('auth.my_profile') }}#password">Change password in account settings</a>
+  </section>
+
+  <div class="shelter-profile-actions">
+    <a href="{{ url_for('auth.shelter_profile') }}" class="btn btn-outline-secondary">Cancel</a>
+    <button type="submit" class="btn btn-primary">Save Changes</button>
+  </div>
+</form>
+{% else %}
+<div class="shelter-profile-sections">
+  <section class="shelter-profile-section" aria-labelledby="shelter-information-heading">
+    <h2 id="shelter-information-heading">Shelter Information</h2>
+    <dl class="shelter-profile-details">
+      <div><dt>Shelter name</dt><dd>{{ profile.shelter_name or account.name }}</dd></div>
+      {% if profile.shelter_type %}<div><dt>Shelter type</dt><dd>{{ profile.shelter_type }}</dd></div>{% endif %}
+      {% if profile.organization_id %}<div><dt>Registration / Organization ID</dt><dd>{{ profile.organization_id }}</dd></div>{% endif %}
+      {% if profile.pets_housed is defined %}<div><dt>Pets currently housed</dt><dd>{{ profile.pets_housed }}</dd></div>{% endif %}
+      {% if profile.pet_types %}<div class="shelter-profile-wide"><dt>Pet types</dt><dd>{{ profile.pet_types|join(', ') }}</dd></div>{% endif %}
+      {% if profile.pet_counts %}<div class="shelter-profile-wide"><dt>Current pet counts</dt><dd>{{ profile.pet_counts.get('dogs', '0') }} dogs · {{ profile.pet_counts.get('cats', '0') }} cats · {{ profile.pet_counts.get('fish', '0') }} fish · {{ profile.pet_counts.get('turtle', '0') }} turtles</dd></div>{% endif %}
+    </dl>
+  </section>
+
+  <section class="shelter-profile-section" aria-labelledby="shelter-contact-heading">
+    <h2 id="shelter-contact-heading">Contact Information</h2>
+    <dl class="shelter-profile-details">
+      {% if profile.contact_person %}<div><dt>Contact person</dt><dd>{{ profile.contact_person }}</dd></div>{% endif %}
+      {% if profile.email or account.email %}<div><dt>Email address</dt><dd>{{ profile.email or account.email }}</dd></div>{% endif %}
+      {% if profile.mobile or account.phone %}<div><dt>Mobile number</dt><dd>{{ profile.mobile or account.phone }}</dd></div>{% endif %}
+      {% if profile.alternate_contact %}<div><dt>Alternate contact</dt><dd>{{ profile.alternate_contact }}</dd></div>{% endif %}
+    </dl>
+  </section>
+
+  <section class="shelter-profile-section" aria-labelledby="shelter-address-heading">
+    <h2 id="shelter-address-heading">Address and Location</h2>
+    <dl class="shelter-profile-details">
+      {% if profile.address %}<div class="shelter-profile-wide"><dt>Full address</dt><dd>{{ profile.address }}</dd></div>{% endif %}
+      {% if profile.city %}<div><dt>City</dt><dd>{{ profile.city }}</dd></div>{% endif %}
+      {% if profile.state %}<div><dt>State</dt><dd>{{ profile.state }}</dd></div>{% endif %}
+      {% if profile.pin_code %}<div><dt>PIN code</dt><dd>{{ profile.pin_code }}</dd></div>{% endif %}
+      {% if profile.location_link %}<div><dt>Location link</dt><dd><a href="{{ profile.location_link }}" target="_blank" rel="noopener noreferrer">Open map</a></dd></div>{% endif %}
+    </dl>
+  </section>
+
+  <section class="shelter-profile-section" aria-labelledby="shelter-account-heading">
+    <h2 id="shelter-account-heading">Account Information</h2>
+    <dl class="shelter-profile-details">
+      <div><dt>Account name</dt><dd>{{ account.name }}</dd></div>
+      <div><dt>Account role</dt><dd>{{ account.selected_role }}</dd></div>
+    </dl>
+    <a href="{{ url_for('auth.my_profile') }}#password">Change password in account settings</a>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="admin-dashboard admin-list-page">
+  <aside class="admin-dashboard__sidebar" aria-label="Admin navigation">
+    <div class="admin-sidebar-group">
+      <h2 class="admin-sidebar-heading">Users</h2>
+      <nav class="admin-sidebar-links" aria-label="User pages">
+        <a href="{{ url_for('auth.admin_adopters') }}" class="admin-sidebar-link"><span aria-hidden="true">&#9673;</span>Adopter</a>
+        <a href="{{ url_for('auth.admin_shelters') }}" class="admin-sidebar-link"><span aria-hidden="true">&#8962;</span>Shelter</a>
+        <a href="{{ url_for('auth.admin_veterinarians') }}" class="admin-sidebar-link is-active"><span aria-hidden="true">&#10010;</span>Veterinarian</a>
+      </nav>
+    </div>
+
+    <div class="admin-sidebar-group">
+      <h2 class="admin-sidebar-heading">Analytics</h2>
+      <nav class="admin-sidebar-links" aria-label="Analytics pages">
+        <a href="{{ url_for('auth.admin_analytics_users', status='active') }}" class="admin-sidebar-link"><span aria-hidden="true">&#9675;</span>Users</a>
+      </nav>
+    </div>
+  </aside>
+
+  <main class="admin-dashboard__main admin-adopters-main">
+    <h1>List of Veterinarians</h1>
+    <div class="adopter-list">
+      {% for veterinarian in veterinarians %}
+      <article class="adopter-card veterinarian-card">
+        <div class="adopter-card__heading">
+          <span class="adopter-card__icon" aria-hidden="true">&#128138;</span>
+          <h2>{{ veterinarian.name }}</h2>
+        </div>
+
+        <div class="adopter-details">
+          <p><strong>Age:</strong> {{ veterinarian.age }}</p>
+          <p><strong>Gender:</strong> {{ veterinarian.gender }}</p>
+          <p><strong>Qualification:</strong> {{ veterinarian.qualification }}</p>
+          <p><strong>Specialization:</strong> {{ veterinarian.specialization }}</p>
+          <p><strong>Experience:</strong> {{ veterinarian.experience }}</p>
+          <p><strong>Contact:</strong> {{ veterinarian.contact }}</p>
+          <p><strong>Email:</strong> {{ veterinarian.email }}</p>
+          <p><strong>Practice type:</strong> {{ veterinarian.practice_type }}</p>
+          <p><strong>Clinic:</strong> {{ veterinarian.clinic_name }}</p>
+          <p><strong>Clinic phone:</strong> {{ veterinarian.clinic_phone }}</p>
+          <p><strong>Clinic address:</strong> {{ veterinarian.clinic_address }}</p>
+          {% if veterinarian.services %}
+          <p><strong>Services:</strong> {{ veterinarian.services | join(", ") }}</p>
+          {% endif %}
+          <p><strong>Registration number:</strong> {{ veterinarian.registration_number }}</p>
+          <p><strong>Verification status:</strong> {{ veterinarian.verification_status }}</p>
+          {% if veterinarian.submitted_at %}<p><strong>Submitted:</strong> {{ veterinarian.submitted_at }}</p>{% endif %}
+          {% if veterinarian.reviewed_at %}<p><strong>Reviewed:</strong> {{ veterinarian.reviewed_at }}{% if veterinarian.reviewed_by %} by {{ veterinarian.reviewed_by }}{% endif %}</p>{% endif %}
+          {% if veterinarian.rejection_reason %}<p><strong>Rejection reason:</strong> {{ veterinarian.rejection_reason }}</p>{% endif %}
+          {% if veterinarian.certificate_filename %}
+          <p><a href="{{ url_for('auth.admin_veterinarian_certificate', veterinarian_id=veterinarian.id) }}">Review registration certificate</a></p>
+          {% endif %}
+        </div>
+        {% if veterinarian.review_available %}
+        <div class="d-flex flex-wrap gap-2 mt-3">
+          <form method="post" action="{{ url_for('auth.admin_veterinarians') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+            <input type="hidden" name="veterinarian_id" value="{{ veterinarian.id }}" />
+            <button type="submit" name="verification_status" value="Verified" class="btn btn-primary btn-sm">Approve / Verify</button>
+          </form>
+          <form method="post" action="{{ url_for('auth.admin_veterinarians') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+            <input type="hidden" name="veterinarian_id" value="{{ veterinarian.id }}" />
+            <label class="visually-hidden" for="rejection-reason-{{ veterinarian.id }}">Rejection reason</label>
+            <textarea id="rejection-reason-{{ veterinarian.id }}" name="rejection_reason" rows="2" maxlength="1000" placeholder="Required reason for rejection" required></textarea>
+            <button type="submit" name="verification_status" value="Rejected" class="btn btn-outline-danger btn-sm">Reject</button>
+          </form>
+        </div>
+        {% endif %}
+        <div class="mt-3">
+          <button type="button" class="btn btn-danger btn-sm" aria-haspopup="dialog" aria-controls="delete-veterinarian-{{ veterinarian.id }}" onclick="document.getElementById('delete-veterinarian-{{ veterinarian.id }}').showModal()">Delete</button>
+        </div>
+        <dialog id="delete-veterinarian-{{ veterinarian.id }}" aria-labelledby="delete-veterinarian-title-{{ veterinarian.id }}">
+          <h2 id="delete-veterinarian-title-{{ veterinarian.id }}">Permanently Delete Account?</h2>
+          <p>This will permanently delete this account and its associated data. The account cannot be recovered through the application, and the user will no longer be able to log in.</p>
+          <div class="d-flex flex-wrap gap-2">
+            <form method="dialog">
+              <button type="submit" class="btn btn-secondary">Cancel</button>
+            </form>
+            <form method="post" action="{{ url_for('auth.admin_delete_veterinarian', veterinarian_id=veterinarian.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+              <button type="submit" class="btn btn-danger">Yes, Permanently Delete</button>
+            </form>
+          </div>
+        </dialog>
+      </article>
+      {% else %}
+      <p class="adopter-empty">No registered veterinarians found.</p>
+      {% endfor %}
+    </div>
+  </main>
+</div>
+<script>
+  document.querySelectorAll("dialog").forEach((dialog) => {
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+  });
+</script>
+{% endblock %}

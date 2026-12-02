@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center py-5">
+  <div class="col-md-6">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h3 class="card-title mb-3 text-center">Address Details</h3>
+
+        <form method="post" action="{{ url_for('auth.address_details') }}">
+          <div class="mb-3">
+            <label for="address" class="form-label">Address</label>
+            <textarea class="form-control" id="address" name="address" rows="3">{{ address or '' }}</textarea>
+          </div>
+
+          <div class="row">
+            <div class="col-md-4 mb-3">
+              <label for="city" class="form-label">City</label>
+              <input type="text" class="form-control" id="city" name="city" value="{{ city or '' }}" />
+            </div>
+            <div class="col-md-4 mb-3">
+              <label for="state" class="form-label">State</label>
+              <input type="text" class="form-control" id="state" name="state" value="{{ state or '' }}" />
+            </div>
+            <div class="col-md-4 mb-3">
+              <label for="pin_code" class="form-label">PIN Code</label>
+              <input type="text" class="form-control" id="pin_code" name="pin_code" value="{{ pin_code or '' }}" />
+            </div>
+          </div>
+
+          <div class="d-flex gap-2">
+            <a href="{{ url_for('auth.create_profile') }}" class="btn btn-outline-secondary">Back</a>
+            <button type="submit" class="btn btn-primary ms-auto">Next</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

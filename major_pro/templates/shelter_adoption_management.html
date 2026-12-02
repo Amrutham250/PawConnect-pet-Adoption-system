@@ -1,0 +1,120 @@
+{% extends "shelter_dashboard.html" %}
+
+{% block title %}Adoption Management | PawConnect{% endblock %}
+
+{% block shelter_main %}
+<header class="shelter-hub-intro">
+  <p class="shelter-hub-eyebrow">Shelter Hub</p>
+  <h1>Adoption Management</h1>
+  <p>Track approved adoptions and manage their progress.</p>
+</header>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for category, message in messages %}
+  <div class="alert alert-{{ 'success' if category == 'success' else 'warning' if category == 'warning' else 'danger' }}" role="status">{{ message }}</div>
+  {% endfor %}
+{% endwith %}
+
+<section class="shelter-adoption-summary" aria-label="Adoption totals">
+  <article class="shelter-adoption-summary__card shelter-adoption-summary__card--approved" aria-label="Approved adoptions: {{ summary.approved }}">
+    <span>Approved</span>
+    <strong>{{ summary.approved }}</strong>
+  </article>
+  <article class="shelter-adoption-summary__card shelter-adoption-summary__card--completed" aria-label="Completed adoptions: {{ summary.completed }}">
+    <span>Completed</span>
+    <strong>{{ summary.completed }}</strong>
+  </article>
+  <article class="shelter-adoption-summary__card shelter-adoption-summary__card--cancelled" aria-label="Cancelled adoptions: {{ summary.cancelled }}">
+    <span>Cancelled</span>
+    <strong>{{ summary.cancelled }}</strong>
+  </article>
+</section>
+
+{% macro adoption_table(records, allow_completion=false) %}
+<div class="table-responsive shelter-adoption-table-wrap">
+  <table class="table align-middle shelter-adoption-table mb-0">
+    <thead>
+      <tr>
+        <th scope="col">Photo</th>
+        <th scope="col">Pet</th>
+        <th scope="col">Type</th>
+        <th scope="col">Adopter</th>
+        <th scope="col">Request ID</th>
+        <th scope="col">Request date</th>
+        <th scope="col">Status</th>
+        <th scope="col">Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in records %}
+      <tr>
+        <td>
+          {% if item.image_exists %}
+          <img src="{{ url_for('static', filename=item.image_path) }}" class="shelter-adoption-thumbnail" alt="Photo of {{ item.pet_name }}" />
+          {% else %}
+          <span class="shelter-adoption-thumbnail shelter-adoption-thumbnail--empty" aria-label="No photo available">—</span>
+          {% endif %}
+        </td>
+        <td class="shelter-adoption-table__pet">{{ item.pet_name }}</td>
+        <td>{{ item.pet_type|capitalize }}</td>
+        <td>{{ item.adopter_name }}</td>
+        <td>PC-{{ "%06d"|format(item.id) }}</td>
+        <td><time>{{ item.requested_at }} UTC</time></td>
+        <td><span class="shelter-adoption-status shelter-adoption-status--{{ item.status|lower }}">{{ item.status }}</span></td>
+        <td>
+          <div class="shelter-adoption-table__actions">
+            <a href="{{ url_for('adoption.shelter_request_detail', request_id=item.id) }}" class="btn btn-outline-primary btn-sm">View Details</a>
+            {% if allow_completion and item.status == 'Approved' %}
+            <form method="post" action="{{ url_for('adoption.shelter_requests') }}" onsubmit="return confirm('Mark this adoption as completed? The pet will no longer be available for adoption.');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+              <input type="hidden" name="request_id" value="{{ item.id }}" />
+              <input type="hidden" name="status" value="Completed" />
+              <input type="hidden" name="return_to" value="adoption-management" />
+              <button type="submit" class="btn btn-primary btn-sm">Mark Completed</button>
+            </form>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endmacro %}
+
+{% if not adoptions %}
+<p class="shelter-requests-empty">No approved adoptions to manage yet.</p>
+{% else %}
+<section class="shelter-adoption-section" aria-labelledby="approved-adoptions-heading">
+  <div class="shelter-adoption-section__heading">
+    <h2 id="approved-adoptions-heading">Approved</h2>
+    <span>{{ summary.approved }}</span>
+  </div>
+  {% if approved_adoptions %}
+  {{ adoption_table(approved_adoptions, true) }}
+  {% else %}
+  <p class="shelter-adoption-section__empty">No approved adoptions are awaiting completion.</p>
+  {% endif %}
+</section>
+
+{% if completed_adoptions %}
+<section class="shelter-adoption-section" aria-labelledby="completed-adoptions-heading">
+  <div class="shelter-adoption-section__heading">
+    <h2 id="completed-adoptions-heading">Completed</h2>
+    <span>{{ summary.completed }}</span>
+  </div>
+  {{ adoption_table(completed_adoptions) }}
+</section>
+{% endif %}
+
+{% if cancelled_adoptions %}
+<section class="shelter-adoption-section" aria-labelledby="cancelled-adoptions-heading">
+  <div class="shelter-adoption-section__heading">
+    <h2 id="cancelled-adoptions-heading">Cancelled</h2>
+    <span>{{ summary.cancelled }}</span>
+  </div>
+  {{ adoption_table(cancelled_adoptions) }}
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center py-5">
+  <div class="col-md-8">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h3 class="card-title mb-4 text-center">🐾 Pet Adoption Guidelines &amp; Agreement</h3>
+
+        <div class="mb-4">
+          <h5>1. Responsible Pet Ownership</h5>
+          <p>I understand that adopting a pet is a long-term responsibility. I agree to provide proper care, attention, food, shelter, exercise, and a safe living environment.</p>
+
+          <h5>2. Health and Veterinary Care</h5>
+          <p>I agree to provide necessary veterinary care, including vaccinations, regular health check-ups, deworming, treatments, and emergency medical care whenever required.</p>
+
+          <h5>3. Proper Nutrition</h5>
+          <p>I agree to provide the adopted pet with appropriate food and clean drinking water according to its age, species, size, and health requirements.</p>
+
+          <h5>4. Safe Living Environment</h5>
+          <p>I confirm that I will provide a clean, safe, and suitable environment for the pet and take reasonable precautions to prevent injury, escape, or harm.</p>
+
+          <h5>5. No Cruelty or Neglect</h5>
+          <p>I agree not to abuse, mistreat, abandon, or intentionally neglect the adopted pet. The pet must be treated with care and compassion.</p>
+
+          <h5>6. Adoption is a Long-Term Commitment</h5>
+          <p>I understand that adopting a pet is a long-term commitment and that I should carefully consider my time, financial ability, living conditions, and family circumstances before applying.</p>
+
+          <h5>7. Information Accuracy</h5>
+          <p>I confirm that the information provided during registration and the adoption application is accurate and complete. I understand that false information may result in rejection or cancellation of the adoption request.</p>
+
+          <h5>8. Family Consent</h5>
+          <p>I confirm that the members of my household are aware of and agree to the adoption of the pet.</p>
+
+          <h5>9. Existing Pets</h5>
+          <p>I agree to introduce the adopted pet safely and responsibly to any existing pets in my household and take appropriate steps to ensure their well-being.</p>
+
+          <h5>10. No Unauthorized Transfer</h5>
+          <p>I agree not to sell, abandon, or transfer the adopted pet to another person without informing the concerned shelter/organization and following the applicable adoption procedures.</p>
+
+          <h5>11. Change of Circumstances</h5>
+          <p>If I am no longer able to care for the pet, I agree to contact the shelter or appropriate pet welfare organization rather than abandoning the animal.</p>
+
+          <h5>12. Adoption Verification</h5>
+          <p>I understand that the shelter may review my adoption application and may request additional information or conduct an adoption-related verification before approving the request.</p>
+
+          <h5>13. Medical and Behavioral Information</h5>
+          <p>I understand that the pet's available medical and behavioral information will be provided to me as accurately as possible. I agree to consult a veterinarian for further medical evaluation when necessary.</p>
+
+          <h5>14. Post-Adoption Care</h5>
+          <p>I agree to maintain the pet's health and welfare after adoption and follow recommended vaccination, medical, grooming, nutrition, and general care schedules.</p>
+
+          <h5>15. Agreement and Confirmation</h5>
+          <p>I confirm that I have read and understood the above guidelines and agree to follow them as part of my adoption application.</p>
+        </div>
+
+        <form method="post" action="{{ url_for('auth.adoption_guidelines') }}">
+          <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" id="modalAgree" name="guidelines" value="on" {% if agreed %}checked{% endif %}>
+            <label class="form-check-label" for="modalAgree">I agree to the adoption guidelines</label>
+          </div>
+          <div class="d-flex gap-2">
+            <a href="{{ url_for('auth.verification') }}" class="btn btn-outline-secondary">Back</a>
+            <button type="submit" class="btn btn-primary ms-auto">Agree and return</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

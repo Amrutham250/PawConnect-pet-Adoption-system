@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Pet Health | PawConnect{% endblock %}
+
+{% block content %}
+<div class="adopter-module-page">
+  <header class="adopter-module-heading">
+    <div>
+      <p class="adopter-hub-eyebrow">MY PET HUB</p>
+      <h1>Pet Health</h1>
+      <p>View vaccination history for your completed adoptions.</p>
+    </div>
+  </header>
+
+  {% if pets %}
+  <div class="medical-record-list">
+    {% for pet in pets %}
+    <section class="medical-record-entry" aria-labelledby="adopter-health-pet-{{ pet.id }}">
+      <div class="medical-record-entry__header">
+        <div>
+          <h2 id="adopter-health-pet-{{ pet.id }}">{{ pet.name }}</h2>
+          <p>{{ pet.pet_type|capitalize }}</p>
+        </div>
+      </div>
+      {% set vaccinations = vaccinations_by_pet.get(pet.id, []) %}
+      {% if vaccinations %}
+      <div class="table-responsive appointment-table-wrap">
+        <table class="table align-middle appointment-table mb-0">
+          <thead>
+            <tr>
+              <th scope="col">Vaccine</th>
+              <th scope="col">Vaccination date</th>
+              <th scope="col">Next due</th>
+              <th scope="col">Recorded by</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for vaccination in vaccinations %}
+            <tr>
+              <td>{{ vaccination.vaccine_name }}</td>
+              <td>{{ vaccination.vaccination_date }}</td>
+              <td>{{ vaccination.next_due_date or 'Not provided' }}</td>
+              <td>{{ vaccination.veterinarian_name }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="appointment-empty">No vaccination records have been shared for this pet yet.</p>
+      {% endif %}
+    </section>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="appointment-empty">No completed-adoption pets are available for health records yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

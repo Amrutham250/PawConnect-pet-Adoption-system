@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center py-5">
+  <div class="col-md-8">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h3 class="card-title mb-3 text-center">Lifestyle & Compatibility Information</h3>
+
+        <p class="text-muted small">This will be important for our <strong>Smart Pet Compatibility Assessment</strong>.</p>
+
+        <form method="post" action="{{ url_for('auth.lifestyle_info') }}">
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Type of residence</label>
+              <select class="form-select" name="residence_type">
+                <option value="">Select</option>
+                <option value="apartment" {% if pref.residence_type=='apartment' %}selected{% endif %}>Apartment</option>
+                <option value="house" {% if pref.residence_type=='house' %}selected{% endif %}>House</option>
+              </select>
+            </div>
+
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Own / Rent</label>
+              <select class="form-select" name="ownership">
+                <option value="">Select</option>
+                <option value="own" {% if pref.ownership=='own' %}selected{% endif %}>Own</option>
+                <option value="rent" {% if pref.ownership=='rent' %}selected{% endif %}>Rent</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-4 mb-3">
+              <label class="form-label">Has a yard</label>
+              <select class="form-select" name="has_yard">
+                <option value="">Select</option>
+                <option value="yes" {% if pref.has_yard=='yes' %}selected{% endif %}>Yes</option>
+                <option value="no" {% if pref.has_yard=='no' %}selected{% endif %}>No</option>
+              </select>
+            </div>
+
+            <div class="col-md-4 mb-3">
+              <label class="form-label">Number of family members</label>
+              <input type="number" min="1" class="form-control" name="family_members" value="{{ pref.family_members or '' }}" />
+            </div>
+
+            <div class="col-md-4 mb-3">
+              <label class="form-label">Children at home</label>
+              <select class="form-select" name="has_children">
+                <option value="">Select</option>
+                <option value="yes" {% if pref.has_children=='yes' %}selected{% endif %}>Yes</option>
+                <option value="no" {% if pref.has_children=='no' %}selected{% endif %}>No</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Other pets at home</label>
+              <select class="form-select" name="other_pets">
+                <option value="">Select</option>
+                <option value="yes" {% if pref.other_pets=='yes' %}selected{% endif %}>Yes</option>
+                <option value="no" {% if pref.other_pets=='no' %}selected{% endif %}>No</option>
+              </select>
+            </div>
+
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Average time available for pet care (hours/day)</label>
+              <input type="text" class="form-control" name="time_available" value="{{ pref.time_available or '' }}" />
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-4 mb-3">
+              <label class="form-label">Activity level</label>
+              <select class="form-select" name="activity_level">
+                <option value="">Select</option>
+                <option value="low" {% if pref.activity_level=='low' %}selected{% endif %}>Low</option>
+                <option value="moderate" {% if pref.activity_level=='moderate' %}selected{% endif %}>Moderate</option>
+                <option value="high" {% if pref.activity_level=='high' %}selected{% endif %}>High</option>
+              </select>
+            </div>
+
+            <div class="col-md-4 mb-3">
+              <label class="form-label">Experience with pets</label>
+              <select class="form-select" name="experience">
+                <option value="">Select</option>
+                <option value="beginner" {% if pref.experience=='beginner' %}selected{% endif %}>Beginner</option>
+                <option value="experienced" {% if pref.experience=='experienced' %}selected{% endif %}>Experienced</option>
+              </select>
+            </div>
+
+            <div class="col-md-4 mb-3">
+              <label class="form-label">Preferred gender</label>
+              <select class="form-select" name="preferred_gender">
+                <option value="">No preference</option>
+                <option value="male" {% if pref.preferred_gender=='male' %}selected{% endif %}>Male</option>
+                <option value="female" {% if pref.preferred_gender=='female' %}selected{% endif %}>Female</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="d-flex gap-2">
+            <a href="{{ url_for('auth.adoption_info') }}" class="btn btn-outline-secondary">Back</a>
+            <button type="submit" class="btn btn-primary ms-auto">Finish</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "shelter_dashboard.html" %}
+
+{% block title %}Notifications | PawConnect{% endblock %}
+
+{% block shelter_main %}
+<header class="shelter-hub-intro shelter-notifications-heading">
+  <div>
+    <p class="shelter-hub-eyebrow">Shelter Hub</p>
+    <h1>Notifications</h1>
+    <p>Stay updated on your pets and adoption activities.</p>
+  </div>
+  {% if unread_count %}
+  <form method="post" action="{{ url_for('notification.mark_all_shelter_notifications_read') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+    <button type="submit" class="btn btn-outline-primary btn-sm">Mark All as Read</button>
+  </form>
+  {% endif %}
+</header>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for category, message in messages %}
+  <div class="alert alert-{{ 'success' if category == 'success' else 'warning' if category == 'warning' else 'danger' }}" role="status">{{ message }}</div>
+  {% endfor %}
+{% endwith %}
+
+{% if notifications %}
+<ul class="shelter-notification-list" aria-label="Shelter notifications">
+  {% for item in notifications %}
+  <li class="shelter-notification{% if not item.is_read %} is-unread{% endif %}">
+    <span class="shelter-notification__marker" aria-hidden="true"></span>
+    <div class="shelter-notification__content">
+      <div class="shelter-notification__heading">
+        <h2>{{ item.title }}</h2>
+        {% if item.is_read %}
+        <span class="shelter-notification__state">Read</span>
+        {% else %}
+        <span class="shelter-notification__state shelter-notification__state--unread">Unread</span>
+        {% endif %}
+      </div>
+      <p>{{ item.message }}</p>
+      <time class="shelter-notification__date">{{ item.created_at }} UTC</time>
+      <div class="shelter-notification__actions">
+        {% if item.action_url %}
+        <a href="{{ item.action_url }}" class="btn btn-outline-primary btn-sm">View Request</a>
+        {% endif %}
+        {% if not item.is_read %}
+        <form method="post" action="{{ url_for('notification.mark_shelter_notification_read', notification_id=item.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <button type="submit" class="btn btn-outline-secondary btn-sm">Mark as Read</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="shelter-notifications-empty">You're all caught up! No notifications yet.</div>
+{% endif %}
+{% endblock %}

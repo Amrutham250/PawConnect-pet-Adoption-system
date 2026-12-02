@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+
+{% set step_titles = {1: 'Personal Information', 2: 'Professional Details', 3: 'Clinic and Address Details', 4: 'Services and Availability', 5: 'Review and Submit'} %}
+
+{% block title %}Veterinarian Registration | PawConnect{% endblock %}
+
+{% block content %}
+<div class="registration-page veterinarian-registration-page">
+  <div class="registration-header">
+    <p class="registration-eyebrow">PawConnect</p>
+    <h1>Veterinarian Registration</h1>
+    <p class="text-muted">Complete the five steps to set up your veterinarian profile.</p>
+  </div>
+
+  <ol class="registration-progress veterinarian-registration-progress" aria-label="Registration progress">
+    {% for number, label in [(1, 'Personal'), (2, 'Professional'), (3, 'Clinic'), (4, 'Services'), (5, 'Review')] %}
+    <li class="{% if number == step %}is-current{% elif number < step %}is-complete{% endif %}" {% if number == step %}aria-current="step"{% endif %}>
+      <span>{{ number }}</span>{{ label }}
+    </li>
+    {% endfor %}
+  </ol>
+
+  <p class="registration-step-indicator">Step {{ step }} of 5 · {{ step_titles[step] }}</p>
+
+  {% if errors %}
+  <div class="registration-errors" role="alert">
+    {% for error in errors %}<p>{{ error }}</p>{% endfor %}
+  </div>
+  {% endif %}
+
+  <form class="registration-card veterinarian-registration-card" method="post" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+    <input type="hidden" name="current_step" value="{{ step }}" />
+
+    {% if step == 1 %}
+    <fieldset>
+      <legend>Personal Information</legend>
+      <div class="registration-fields">
+        <div><label for="vet-full-name">Full name <span aria-hidden="true">*</span></label><input id="vet-full-name" name="name" maxlength="150" value="{{ registration.name }}" required /></div>
+        <div><label for="vet-dob">Date of birth <span aria-hidden="true">*</span></label><input id="vet-dob" name="dob" type="date" max="{{ today }}" value="{{ registration.dob }}" required /></div>
+        <div><label for="vet-gender">Gender <span aria-hidden="true">*</span></label><select id="vet-gender" name="gender" required><option value="">Select gender</option>{% for option in ['Male', 'Female', 'Other'] %}<option value="{{ option }}" {% if registration.gender == option %}selected{% endif %}>{{ option }}</option>{% endfor %}</select></div>
+        <div><label for="vet-email">Email address <span aria-hidden="true">*</span></label><input id="vet-email" name="email" type="email" maxlength="254" value="{{ registration.email }}" {% if not registration.email_editable %}readonly{% endif %} required /></div>
+        <div><label for="vet-mobile">Mobile number <span aria-hidden="true">*</span></label><input id="vet-mobile" name="mobile" type="tel" maxlength="24" value="{{ registration.mobile }}" {% if not registration.mobile_editable %}readonly{% endif %} required /></div>
+        {% if not has_password %}
+        <div><label for="vet-password">Set account password <span aria-hidden="true">*</span></label><input id="vet-password" name="password" type="password" minlength="8" autocomplete="new-password" required /></div>
+        <div><label for="vet-confirm-password">Confirm password <span aria-hidden="true">*</span></label><input id="vet-confirm-password" name="confirm_password" type="password" minlength="8" autocomplete="new-password" required /></div>
+        {% endif %}
+        <div class="field-full">
+          <label for="vet-profile-photo">Profile photo <span>(optional, JPG/JPEG/PNG, up to 5 MB)</span></label>
+          {% if registration.files.profile_photo %}<p class="registration-file-summary">Current file: {{ registration.files.profile_photo.filename }}</p>{% endif %}
+          <input id="vet-profile-photo" name="profile_photo" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" />
+          <small class="registration-file-selection" aria-live="polite"></small>
+          <small class="registration-help">Choose a new file to replace the current selection.</small>
+        </div>
+      </div>
+    </fieldset>
+
+    {% elif step == 2 %}
+    <fieldset>
+      <legend>Professional Details</legend>
+      <div class="registration-fields">
+        <div><label for="qualification">Veterinary qualification <span aria-hidden="true">*</span></label><select id="qualification" name="qualification" {% if registration.verification_status == 'Verified' %}disabled{% endif %} required><option value="">Select qualification</option>{% for option in qualifications %}<option value="{{ option }}" {% if registration.qualification == option %}selected{% endif %}>{{ option }}</option>{% endfor %}</select></div>
+        <div class="vet-other-field" data-show-if="qualification:Other"><label for="qualification-other">Specify qualification <span aria-hidden="true">*</span></label><input id="qualification-other" name="qualification_other" maxlength="120" value="{{ registration.qualification_other }}" {% if registration.verification_status == 'Verified' %}readonly{% endif %} /></div>
+        <div><label for="specialization">Specialization <span aria-hidden="true">*</span></label><select id="specialization" name="specialization" {% if registration.verification_status == 'Verified' %}disabled{% endif %} required><option value="">Select specialization</option>{% for option in specializations %}<option value="{{ option }}" {% if registration.specialization == option %}selected{% endif %}>{{ option }}</option>{% endfor %}</select></div>
+        <div class="vet-other-field" data-show-if="specialization:Other"><label for="specialization-other">Specify specialization <span aria-hidden="true">*</span></label><input id="specialization-other" name="specialization_other" maxlength="120" value="{{ registration.specialization_other }}" {% if registration.verification_status == 'Verified' %}readonly{% endif %} /></div>
+        <div><label for="years-experience">Years of professional experience <span aria-hidden="true">*</span></label><input id="years-experience" name="years_experience" type="number" min="0" max="80" step="1" value="{{ registration.years_experience }}" required /></div>
+        <div><label for="graduation-year">Year of graduation <span aria-hidden="true">*</span></label><input id="graduation-year" name="graduation_year" type="number" min="1900" max="{{ today[:4] }}" step="1" value="{{ registration.graduation_year }}" {% if registration.verification_status == 'Verified' %}readonly{% endif %} required /></div>
+        <div><label for="professional-designation">Professional designation <span aria-hidden="true">*</span></label><input id="professional-designation" name="professional_designation" maxlength="120" value="{{ registration.professional_designation }}" {% if registration.verification_status == 'Verified' %}readonly{% endif %} required /></div>
+        <div><label for="council-number">Veterinary council registration number <span aria-hidden="true">*</span></label><input id="council-number" name="council_registration_number" maxlength="100" value="{{ registration.council_registration_number }}" {% if registration.verification_status == 'Verified' %}readonly{% endif %} required /></div>
+        <div><label for="issuing-council">Issuing veterinary council/state <span aria-hidden="true">*</span></label><input id="issuing-council" name="issuing_council" maxlength="150" value="{{ registration.issuing_council }}" {% if registration.verification_status == 'Verified' %}readonly{% endif %} required /></div>
+        <div class="field-full">
+          <label for="registration-certificate">Veterinary registration certificate <span aria-hidden="true">*</span> <span>(PDF/JPG/JPEG/PNG, up to 10 MB)</span></label>
+          {% if registration.files.registration_certificate %}<p class="registration-file-summary">Current file: {{ registration.files.registration_certificate.filename }}</p>{% endif %}
+          {% if registration.verification_status == 'Verified' %}
+          <p class="registration-help">This certificate and its council identifiers are locked after verification.</p>
+          {% else %}
+          <input id="registration-certificate" name="registration_certificate" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" {% if not registration.files.registration_certificate %}required{% endif %} />
+          <small class="registration-file-selection" aria-live="polite"></small>
+          <small class="registration-help">A certificate upload does not automatically verify your account. Choose a new file to replace the current selection.</small>
+          {% endif %}
+        </div>
+      </div>
+      <div class="agreements">
+        <label><input type="checkbox" name="declaration_accuracy" {% if registration.declaration_accuracy %}checked{% endif %} required /> I confirm that the professional information and supporting certificate are accurate.</label>
+      </div>
+    </fieldset>
+
+    {% elif step == 3 %}
+    <fieldset>
+      <legend>Clinic and Address Details</legend>
+      <div class="registration-fields">
+        <div><label for="practice-type">Practice type <span aria-hidden="true">*</span></label><select id="practice-type" name="practice_type" required><option value="">Select practice type</option>{% for option in practice_types %}<option value="{{ option }}" {% if registration.practice_type == option %}selected{% endif %}>{{ option }}</option>{% endfor %}</select></div>
+        <div><label for="clinic-name">Clinic/practice name <span>(required for clinic/hospital)</span></label><input id="clinic-name" name="clinic_name" maxlength="150" value="{{ registration.clinic_name }}" /></div>
+        <div><label for="clinic-phone">Clinic contact number <span>(optional)</span></label><input id="clinic-phone" name="clinic_phone" type="tel" maxlength="24" value="{{ registration.clinic_phone }}" /></div>
+        <div class="field-full"><label for="clinic-address">Clinic address <span>(required for clinic/hospital)</span></label><textarea id="clinic-address" name="clinic_address" rows="3" maxlength="500">{{ registration.clinic_address }}</textarea></div>
+        <div><label for="clinic-city">Clinic city</label><input id="clinic-city" name="clinic_city" maxlength="100" value="{{ registration.clinic_city }}" /></div>
+        <div><label for="clinic-state">Clinic state</label><input id="clinic-state" name="clinic_state" maxlength="100" value="{{ registration.clinic_state }}" /></div>
+        <div><label for="clinic-postal-code">Clinic postal code</label><input id="clinic-postal-code" name="clinic_postal_code" maxlength="30" value="{{ registration.clinic_postal_code }}" /></div>
+      </div>
+      <fieldset class="registration-address-fields">
+        <legend>Personal/contact address <span>(optional unless required by your account)</span></legend>
+        <div class="registration-fields">
+          <div class="field-full"><label for="personal-address">Address</label><textarea id="personal-address" name="address" rows="2" maxlength="500">{{ registration.address }}</textarea></div>
+          <div><label for="personal-city">City</label><input id="personal-city" name="city" maxlength="100" value="{{ registration.city }}" /></div>
+          <div><label for="personal-state">State</label><input id="personal-state" name="state" maxlength="100" value="{{ registration.state }}" /></div>
+          <div><label for="personal-pin">Postal code</label><input id="personal-pin" name="pin_code" maxlength="30" value="{{ registration.pin_code }}" /></div>
+        </div>
+      </fieldset>
+    </fieldset>
+
+    {% elif step == 4 %}
+    <fieldset>
+      <legend>Services and Availability</legend>
+      <fieldset class="registration-choice-group"><legend>Services offered <span aria-hidden="true">*</span></legend><div class="registration-choice-list">{% for option in services %}<label><input type="checkbox" name="services" value="{{ option }}" {% if option in registration.services %}checked{% endif %} /> {{ option }}</label>{% endfor %}</div></fieldset>
+      <div class="vet-other-field" data-show-checkbox="services:Other"><label for="service-other">Specify other service <span aria-hidden="true">*</span></label><input id="service-other" name="service_other" maxlength="120" value="{{ registration.service_other }}" /></div>
+      <fieldset class="registration-choice-group"><legend>Animals treated <span aria-hidden="true">*</span></legend><div class="registration-choice-list">{% for animal in pet_types %}<label><input type="checkbox" name="animals_treated" value="{{ animal }}" {% if animal in registration.animals_treated %}checked{% endif %} /> {{ animal|capitalize }}</label>{% endfor %}</div></fieldset>
+      <fieldset class="registration-choice-group"><legend>Working days <span aria-hidden="true">*</span></legend><div class="registration-choice-list">{% for day in working_days %}<label><input type="checkbox" name="working_days" value="{{ day }}" {% if day in registration.working_days %}checked{% endif %} /> {{ day }}</label>{% endfor %}</div></fieldset>
+      <div class="registration-fields">
+        <div><label for="availability-start">Availability start time <span aria-hidden="true">*</span></label><input id="availability-start" name="availability_start" type="time" value="{{ registration.availability_start }}" required /></div>
+        <div><label for="availability-end">Availability end time <span aria-hidden="true">*</span></label><input id="availability-end" name="availability_end" type="time" value="{{ registration.availability_end }}" required /></div>
+        <div><label for="consultation-fee">Consultation fee <span>(optional)</span></label><input id="consultation-fee" name="consultation_fee" type="number" min="0" step="0.01" value="{{ registration.consultation_fee }}" /></div>
+        <div class="field-full"><label for="availability-note">Availability notes <span>(optional)</span></label><input id="availability-note" name="availability_note" maxlength="200" value="{{ registration.availability_note }}" /></div>
+      </div>
+      <fieldset class="registration-choice-group"><legend>Consultation mode <span aria-hidden="true">*</span></legend><div class="registration-choice-list">{% for mode in consultation_modes %}<label><input type="checkbox" name="consultation_modes" value="{{ mode }}" {% if mode in registration.consultation_modes %}checked{% endif %} /> {{ mode }}</label>{% endfor %}</div></fieldset>
+    </fieldset>
+
+    {% elif step == 5 %}
+    <fieldset>
+      <legend>Review and Submit</legend>
+      <div class="veterinarian-review-sections">
+        <section><h2>Personal Information</h2><dl><div><dt>Full name</dt><dd>{{ registration.full_name or user.name }}</dd></div><div><dt>Date of birth</dt><dd>{{ registration.dob or 'Not provided' }}</dd></div><div><dt>Gender</dt><dd>{{ registration.gender or 'Not provided' }}</dd></div><div><dt>Email</dt><dd>{{ registration.email or 'Not provided' }}</dd></div><div><dt>Mobile</dt><dd>{{ registration.mobile or 'Not provided' }}</dd></div><div><dt>Profile photo</dt><dd>{{ registration.files.profile_photo.filename if registration.files.profile_photo else 'Not provided' }}</dd></div></dl></section>
+        <section>
+          <h2>Professional Details</h2>
+          <dl><div><dt>Qualification</dt><dd>{{ registration.qualification_other if registration.qualification == 'Other' else registration.qualification or 'Not provided' }}</dd></div>
+            <div><dt>Specialization</dt><dd>{{ registration.specialization_other if registration.specialization == 'Other' else registration.specialization or 'Not provided' }}</dd></div>
+            <div><dt>Experience</dt><dd>{{ registration.years_experience }} years</dd></div>
+            <div><dt>Graduation year</dt><dd>{{ registration.graduation_year }}</dd></div>
+            <div><dt>Designation</dt><dd>{{ registration.professional_designation }}</dd></div>
+            <div><dt>Council registration</dt><dd>{{ registration.council_registration_number }}</dd></div>
+            <div><dt>Issuing council/state</dt><dd>{{ registration.issuing_council }}</dd></div>
+            <div><dt>Certificate</dt><dd>{{ registration.files.registration_certificate.filename if registration.files.registration_certificate else 'Not provided' }}</dd></div>
+          </dl>
+        </section>
+        <section>
+          <h2>Clinic and Address</h2>
+          <dl><div><dt>Practice type</dt><dd>{{ registration.practice_type }}</dd></div>
+            <div><dt>Clinic name</dt><dd>{{ registration.clinic_name or 'Not applicable' }}</dd></div>
+            <div><dt>Clinic contact</dt><dd>{{ registration.clinic_phone or 'Not provided' }}</dd></div>
+            <div><dt>Clinic address</dt><dd>{{ registration.clinic_address or 'Not applicable' }}</dd></div>
+            <div><dt>Clinic city/state</dt><dd>{{ [registration.clinic_city, registration.clinic_state]|select|join(', ') or 'Not provided' }}</dd></div>
+            <div><dt>Clinic postal code</dt><dd>{{ registration.clinic_postal_code or 'Not provided' }}</dd></div>
+            <div><dt>Personal/contact address</dt><dd>{{ registration.address or 'Not provided' }}</dd></div>
+          </dl>
+        </section>
+        <section>
+          <h2>Services and Availability</h2>
+          <dl><div><dt>Services</dt><dd>{{ registration.services|join(', ') }}{% if registration.service_other %} ({{ registration.service_other }}){% endif %}</dd></div>
+            <div><dt>Animals treated</dt><dd>{{ registration.animals_treated|map('capitalize')|join(', ') }}</dd></div>
+            <div><dt>Working days and hours</dt><dd>{{ registration.working_days|join(', ') }} · {{ registration.availability_start }}-{{ registration.availability_end }}</dd></div>
+            <div><dt>Consultation modes</dt><dd>{{ registration.consultation_modes|join(', ') }}</dd></div>
+            <div><dt>Consultation fee</dt><dd>{{ registration.consultation_fee or 'Not provided' }}</dd></div>
+          </dl>
+        </section>
+      </div>
+      <div class="agreements">
+        <label><input type="checkbox" name="confirm_accuracy" required /> I confirm that all information provided in this registration is accurate.</label>
+      </div>
+      <p class="registration-help">After submission, verification status will be Pending until an administrator reviews your registration. Uploading a certificate does not automatically verify the account.</p>
+    </fieldset>
+    {% endif %}
+
+    <div class="registration-actions">
+      {% if step > 1 %}<button class="btn btn-outline-secondary" type="submit" name="direction" value="back" formnovalidate>Back</button>{% endif %}
+      {% if step < 5 %}
+      <button class="btn btn-primary ms-auto" type="submit" name="direction" value="next">Next</button>
+      {% else %}
+      <button class="btn btn-primary ms-auto" type="submit" name="direction" value="submit">Submit Registration</button>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+<script>
+(function () {
+  document.querySelectorAll('[data-show-if]').forEach((container) => {
+    const [fieldName, expected] = container.dataset.showIf.split(':');
+    const select = document.querySelector(`[name="${fieldName}"]`);
+    const input = container.querySelector('input');
+    const update = () => {
+      const visible = select && select.value === expected;
+      container.hidden = !visible;
+      if (input) input.required = Boolean(visible);
+    };
+    if (select) select.addEventListener('change', update);
+    update();
+  });
+  document.querySelectorAll('[data-show-checkbox]').forEach((container) => {
+    const [fieldName, expected] = container.dataset.showCheckbox.split(':');
+    const checkboxes = [...document.querySelectorAll(`[name="${fieldName}"]`)];
+    const input = container.querySelector('input');
+    const update = () => {
+      const visible = checkboxes.some((checkbox) => checkbox.checked && checkbox.value === expected);
+      container.hidden = !visible;
+      if (input) input.required = Boolean(visible);
+    };
+    checkboxes.forEach((checkbox) => checkbox.addEventListener('change', update));
+    update();
+  });
+  document.querySelectorAll('input[type="file"]').forEach((input) => {
+    input.addEventListener('change', () => {
+      const filename = input.files && input.files[0] ? input.files[0].name : '';
+      const summary = input.parentElement.querySelector('.registration-file-selection');
+      if (summary) summary.textContent = filename ? `Selected file: ${filename}` : '';
+    });
+  });
+  const form = document.querySelector('.veterinarian-registration-card');
+  let submitting = false;
+  if (form) {
+    form.addEventListener('submit', () => { submitting = true; });
+    form.addEventListener('change', () => { form.dataset.dirty = 'true'; });
+    window.addEventListener('beforeunload', (event) => {
+      if (form.dataset.dirty === 'true' && !submitting) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    });
+  }
+})();
+</script>
+{% endblock %}

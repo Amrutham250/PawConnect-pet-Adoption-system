@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="adopter-hub-dashboard">
+  <header class="adopter-hub-intro">
+    <p class="adopter-hub-eyebrow">MY PET HUB</p>
+    <h1>Welcome to My Pet Hub</h1>
+    <p>Your pet adoption and care activities, all in one place.</p>
+  </header>
+
+  <section class="adopter-hub-welcome" aria-label="Welcome">
+    <span class="adopter-hub-welcome__icon" aria-hidden="true">🐾</span>
+    <div class="adopter-hub-welcome__content">
+      <h2>Your pet journey starts here.</h2>
+      <p>Discover pets, track adoption requests, and manage your pet care activities.</p>
+      <form method="post" action="{{ url_for('auth.my_pet_hub') }}" class="adopter-preference-form">
+        <label for="preferred-pet" class="form-label mb-0">Preferred pet</label>
+        <select id="preferred-pet" name="pet_type" class="form-select form-select-sm" aria-label="Preferred pet">
+          {% for pet in pet_types %}
+          <option value="{{ pet.name }}" {% if adopted_pet_type == pet.name %}selected{% endif %}>{{ pet.emoji }} {{ pet.label }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-outline-primary btn-sm">Save preference</button>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

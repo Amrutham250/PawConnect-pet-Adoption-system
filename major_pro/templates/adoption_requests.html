@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center py-5">
+  <div class="col-12 col-lg-10">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h1 class="h2 mb-1">My Adoption Requests</h1>
+        <p class="text-muted mb-0">Review your requests and their latest status.</p>
+      </div>
+      <a href="{{ url_for('auth.find_pet') }}" class="btn btn-outline-primary">Find a Pet</a>
+    </div>
+
+    {% if adoption_success_message %}
+    <div class="alert alert-success" role="status">{{ adoption_success_message }}</div>
+    {% endif %}
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+      <div class="alert alert-{{ 'success' if category == 'success' else 'warning' }}" role="status">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    {% if requests %}
+    <div class="row g-4">
+      {% for item in requests %}
+      <div class="col-12 col-md-6">
+          <article class="card h-100 shadow-sm border-0" id="request-{{ item.id }}">
+          <div class="row g-0 h-100">
+            {% if item.image_exists %}
+            <div class="col-sm-5">
+              <img src="{{ url_for('static', filename=item.image_path) }}" class="img-fluid rounded-start h-100 w-100" alt="{{ item.pet_name }}" style="object-fit: cover; min-height: 180px;" />
+            </div>
+            {% endif %}
+            <div class="col">
+              <div class="card-body">
+                <h2 class="h5 card-title">{{ item.pet_name }}</h2>
+                <p class="text-muted mb-2">{{ item.pet_type|capitalize }}</p>
+                <dl class="small mb-3">
+                  <dt>Request ID</dt>
+                  <dd>PC-{{ "%06d"|format(item.id) }}</dd>
+                  <dt>Request date</dt>
+                  <dd>{{ item.requested_at }} UTC</dd>
+                  <dt>Status</dt>
+                  <dd><span class="badge bg-primary">{{ item.status }}</span></dd>
+                </dl>
+                {% if item.status == 'Pending' %}
+                <form method="post" action="{{ url_for('adoption.cancel_request', request_id=item.id) }}" onsubmit="return confirm('Cancel this adoption request?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                  <button type="submit" class="btn btn-outline-secondary">Cancel Request</button>
+                </form>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="card shadow-sm border-0 p-4">
+      <p class="text-muted mb-0">You have not submitted any adoption requests yet.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
